@@ -1,13 +1,13 @@
 {
   "files": {
     "main.css": "/ritsuki-portfolio/static/css/main.d89de5c7.css",
-    "main.js": "/ritsuki-portfolio/static/js/main.a27488ac.js",
+    "main.js": "/ritsuki-portfolio/static/js/main.db2ee909.js",
     "index.html": "/ritsuki-portfolio/index.html",
     "main.d89de5c7.css.map": "/ritsuki-portfolio/static/css/main.d89de5c7.css.map",
-    "main.a27488ac.js.map": "/ritsuki-portfolio/static/js/main.a27488ac.js.map"
+    "main.db2ee909.js.map": "/ritsuki-portfolio/static/js/main.db2ee909.js.map"
   },
   "entrypoints": [
     "static/css/main.d89de5c7.css",
-    "static/js/main.a27488ac.js"
+    "static/js/main.db2ee909.js"
   ]
 }

@@ -4,7 +4,7 @@ import AboutData from "./Data/AboutData.json";
 import "./AboutJourney.css";
 
 const categories = [
-  { key: "School", label: "学歴・研究", english: "EDUCATION" },
+  { key: "School", label: "学歴", english: "EDUCATION" },
   { key: "Internship", label: "実務経験・インターンシップ", english: "EXPERIENCE" },
   { key: "Qualification", label: "資格", english: "QUALIFICATIONS" },
   { key: "Works", label: "受賞・発表", english: "RECOGNITION" },
