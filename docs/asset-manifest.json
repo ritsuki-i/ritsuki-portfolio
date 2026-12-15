@@ -1,13 +1,17 @@
 {
   "files": {
-    "main.css": "/ritsuki-portfolio/static/css/main.d89de5c7.css",
-    "main.js": "/ritsuki-portfolio/static/js/main.db2ee909.js",
+    "main.css": "/ritsuki-portfolio/static/css/main.ee67d693.css",
+    "main.js": "/ritsuki-portfolio/static/js/main.ec863b07.js",
+    "static/js/237.2a602372.chunk.js": "/ritsuki-portfolio/static/js/237.2a602372.chunk.js",
+    "static/js/144.edcd9ce0.chunk.js": "/ritsuki-portfolio/static/js/144.edcd9ce0.chunk.js",
     "index.html": "/ritsuki-portfolio/index.html",
-    "main.d89de5c7.css.map": "/ritsuki-portfolio/static/css/main.d89de5c7.css.map",
-    "main.db2ee909.js.map": "/ritsuki-portfolio/static/js/main.db2ee909.js.map"
+    "main.ee67d693.css.map": "/ritsuki-portfolio/static/css/main.ee67d693.css.map",
+    "main.ec863b07.js.map": "/ritsuki-portfolio/static/js/main.ec863b07.js.map",
+    "237.2a602372.chunk.js.map": "/ritsuki-portfolio/static/js/237.2a602372.chunk.js.map",
+    "144.edcd9ce0.chunk.js.map": "/ritsuki-portfolio/static/js/144.edcd9ce0.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.d89de5c7.css",
-    "static/js/main.db2ee909.js"
+    "static/css/main.ee67d693.css",
+    "static/js/main.ec863b07.js"
   ]
 }

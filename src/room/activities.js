@@ -1,0 +1,290 @@
+import * as T from "three";
+
+const { sin, cos, PI } = Math;
+const up = new T.Vector3(0, 1, 0);
+const gravity = new T.Vector3(),
+  inverse = new T.Quaternion();
+const delta = new T.Vector3();
+const activities = ["study", "walk", "pushup", "guitar"];
+const lerp = T.MathUtils.lerp;
+const smooth = T.MathUtils.smoothstep;
+
+// This polyline runs between the chair and bed, then around the low table.
+// Destinations are distances along the aisle, so a walk never cuts across furniture.
+const aisle = new T.CurvePath();
+const stops = [
+  [-0.69, -1.27],
+  [-0.478, -0.66],
+  [-0.49, 0.32],
+  [-0.538, 0.96],
+  [-0.86, 1.408],
+  [-1.39, 1.944],
+];
+for (let i = 1; i < stops.length; i++)
+  aisle.add(new T.LineCurve(new T.Vector2(...stops[i - 1]), new T.Vector2(...stops[i])));
+const length = aisle.getLength();
+
+function makeWalk(random) {
+  let from = 0.71,
+    to = 0.71,
+    begin = 0,
+    arrive = 0,
+    depart = 0,
+    heading = 0.77,
+    previous = 0.77;
+  return (time) => {
+    if (time >= depart) {
+      from = to;
+      const options = [0.02, 0.25, 0.48, 0.71, 0.99].filter((d) => Math.abs(d - from) > 0.3);
+      to = options[Math.floor(random() * options.length)];
+      previous = heading;
+      begin = time + 0.52;
+      arrive = begin + (Math.abs(to - from) * length) / 0.68;
+      depart = arrive + 1.6 + random() * 2.4;
+    }
+    const f = T.MathUtils.clamp((time - begin) / (arrive - begin), 0, 1);
+    const progress = lerp(from, to, f);
+    const point = aisle.getPoint(progress);
+    const tangent = aisle
+      .getPoint(Math.min(1, progress + 0.06))
+      .sub(aisle.getPoint(Math.max(0, progress - 0.06)))
+      .multiplyScalar(Math.sign(to - from));
+    const angle = Math.atan2(tangent.x, tangent.y);
+    const turn = angle - previous;
+    heading = previous + Math.atan2(sin(turn), cos(turn)) * smooth(time, begin - 0.52, begin);
+    const stride = smooth(time, begin, begin + 0.27) * (1 - smooth(time, arrive - 0.27, arrive));
+    return { x: point.x, z: point.y, heading, stride, phase: (time - begin) * 5.75 };
+  };
+}
+
+// Advance only the foreground clock. Drawing the magnifier's preview must
+// never consume random choices or advance a walk.
+export function activityClock(random = Math.random) {
+  const duration = () => 20 + 15 * random();
+  let action = "study",
+    elapsed = 0,
+    until = duration(),
+    walk;
+  return {
+    advance(dt) {
+      elapsed += dt;
+      while (elapsed >= until) {
+        elapsed -= until;
+        const previousAction = action;
+        const choices = activities.filter((a) => a !== previousAction);
+        action = choices[Math.floor(random() * choices.length)];
+        until = duration();
+        if (action === "walk") walk = makeWalk(random);
+      }
+      return { action, time: elapsed, step: action === "walk" ? walk(elapsed) : null };
+    },
+  };
+}
+
+function bone(joint, start, end) {
+  joint.position.set(...start);
+  delta.set(...end).sub(joint.position);
+  joint.scale.y = delta.length() / joint.userData.length;
+  joint.quaternion.setFromUnitVectors(up, delta.normalize());
+}
+function legs(side, knee, ankle, tilt = 0, yaw = 0) {
+  bone(side.thigh, [side.s * 0.124, 0.154, 0], knee);
+  bone(side.calf, knee, ankle);
+  side.foot.position.set(...ankle);
+  side.foot.rotation.set(tilt, yaw, 0);
+}
+function arms(side, elbow, wrist, pitch = 0, yaw = 0, roll = 0) {
+  bone(side.lower, elbow, wrist);
+  side.hand.position.set(...wrist);
+  side.hand.rotation.set(pitch, yaw, roll);
+}
+
+function study({ g, torso, face, sides }, page, t) {
+  const f = smooth(t % 6.4, 3.3, 4.82),
+    reach = sin(PI * f);
+  page.rotation.z = 0.048 + f * (PI - 0.096);
+  g.position.set(-0.368, 0.069, 0.978);
+  g.rotation.y = 0.756;
+  torso.rotation.x = 0.073 + 0.013 * sin(t * 1.84);
+  face.rotation.set(
+    -0.364 + 0.062 * sin(1.78 * t) + 0.105 * reach,
+    -0.035 + 0.071 * sin(0.96 * t) - 0.15 * reach,
+    0.032 * sin(t * 1.1),
+  );
+  for (const side of sides) {
+    const s = side.s,
+      m = s === 1 ? reach : 0;
+    const wrist = [s * 0.244 - m * 0.31 * f, 0.633 + 0.247 * m, 0.508 + 0.051 * m];
+    arms(side, [s * 0.354 - 0.08 * m, 0.474 + 0.113 * m, 0.155], wrist, -0.16 * m, -s * 0.237 - 0.436 * m);
+    legs(side, [s * 0.365, 0.217, 0.349], [-s * 0.091, 0.114, 0.533 + s * 0.08], 0, (-s * PI) / 2);
+  }
+}
+// The caps are in room space after batching. Aim the middle fingers at
+// their actual positions, so moving the keyboard also moves the hands.
+function typeAtDesk({ g, torso, face, sides }, keys, t) {
+  g.position.set(-1.331, 0.725, 0.293);
+  g.rotation.y = -1.397;
+  const pause = smooth(t % 5.7, 4.44, 4.72) * (1 - smooth(t % 5.7, 5.39, 5.7));
+  torso.rotation.x = 0.148 + 0.012 * sin(t * 1.84) - 0.041 * pause;
+  face.rotation.set(
+    -0.132 + 0.043 * sin(t * 1.78) + 0.186 * smooth(sin(t * 1.53), 0.64, 1),
+    0.075 + 0.09 * sin(t * 0.93),
+    0.022 * sin(t * 1.1),
+  );
+  const beat = t * 3.28 + 0.12 * sin(3.4 * t);
+  for (const side of sides) {
+    const s = side.s;
+    const phase = beat + (s < 0 ? 0.5 : 0);
+    const tap = (1 - pause) * Math.max(0, sin(phase * 2 * PI)) ** 2;
+    const outer = smooth(-cos(phase * PI - PI * 0.25), -0.68, 0.68);
+    const innerKey = keys[s > 0 ? 1 : 2],
+      outerKey = keys[s > 0 ? 0 : 3];
+    const key = outer > 0.5 ? outerKey : innerKey;
+    key.position.y -= 0.014 * smooth(tap, 0.56, 1);
+    const wrist = g.worldToLocal(new T.Vector3().lerpVectors(innerKey.position, outerKey.position, outer));
+    wrist.x += 0.016;
+    wrist.y += 0.141 - 0.045 * tap;
+    wrist.z -= 0.184;
+    arms(side, [s * 0.32, 0.496 + 0.022 * (1 - tap), 0.256], wrist.toArray(), 0.14 * tap, 0, -s * 0.038);
+    legs(side, [s * 0.172, 0.097, 0.565], [s * 0.192, -0.616, 0.667]);
+  }
+}
+function stand(side, phase, stride) {
+  const s = side.s;
+  const swing = ((s * 2) / PI) * Math.asin(sin(phase)) * stride;
+  const lift = Math.max(0, s * cos(phase)) * stride;
+  legs(
+    side,
+    [s * 0.14, -0.362 + 0.042 * lift, 0.065 + 0.16 * swing + 0.136 * lift],
+    [s * 0.147, -0.887 + 0.121 * lift - 0.022 * stride * (1 - Math.cos(phase * 2)), 0.221 * swing],
+    0.195 * lift,
+    0.088 * s,
+  );
+}
+function walk({ g, torso, face, sides }, t, { x, z, heading, stride, phase }) {
+  const onRug = 1 - smooth(Math.hypot(x - 0.635, z - 1.368), 1.239, 1.46);
+  g.position.set(x, 0.84 * (0.979 + 0.022 * stride * (1 - cos(2 * phase))) + 0.064 * onRug, z);
+  g.rotation.y = heading;
+  torso.rotation.set(0.033 * stride, 0.083 * stride * sin(phase), 0.042 * stride * cos(phase));
+  face.rotation.set(
+    -0.078 * stride + 0.031 * stride * sin(phase * 2),
+    0.24 * sin(t * 1.32) * (1 - stride),
+    0.124 * sin(0.81 * t) * (1 - stride),
+  );
+  for (const side of sides) {
+    const s = side.s,
+      wave = -s * stride * sin(phase);
+    stand(side, phase, stride);
+    arms(
+      side,
+      [s * lerp(0.303, 0.395, stride), lerp(0.342, 0.434, stride), 0.018 + 0.13 * wave],
+      [
+        s * lerp(0.211, 0.395, stride),
+        lerp(0.253, 0.106, stride) + 0.054 * wave * wave,
+        lerp(0.142, 0.119, stride) + 0.31 * wave,
+      ],
+      lerp(-0.14, 1.23, stride) - 0.35 * wave,
+      -1.91 * s * (1 - stride),
+      -0.14 * s,
+    );
+  }
+}
+
+function pushup({ g, face, sides }, t) {
+  // Pivot a straight back about the toes. The palms stay planted and
+  // the elbows fold back as the shoulders lower.
+  const high = 0.5 + 0.5 * cos(t * 2.94);
+  const slope = 0.084 + 0.223 * high;
+  const yaw = 1.835;
+  const radius = 0.906 * cos(slope);
+  g.position.set(
+    -0.566 + 0.84 * radius * sin(yaw),
+    0.064 + 0.84 * (0.229 + 0.906 * sin(slope)),
+    1.837 + 0.84 * radius * cos(yaw),
+  );
+  g.rotation.set(PI / 2 - slope, yaw, 0, "YXZ");
+  face.rotation.x = -0.135 + 0.057 * high;
+  const local = (x, y, z) => {
+    const dy = y - (g.position.y - 0.064) / 0.84,
+      dz = z - radius;
+    return [x, dy * sin(slope) + dz * cos(slope), -dy * cos(slope) + dz * sin(slope)];
+  };
+  for (const side of sides) {
+    const s = side.s;
+    legs(side, [s * 0.158, -0.384, 0.016], [s * 0.182, -0.906, 0], -0.34);
+    const wrist = local(s * 0.406, 0.094, 1.712);
+    const elbow = local(s * (0.491 - 0.085 * high), 0.254 + 0.176 * high, 1.308 + 0.185 * high);
+    arms(side, elbow, wrist, slope - PI / 2);
+  }
+}
+
+function play({ g, face, torso, sides }, notes, t) {
+  g.position.set(-0.647, 0.867, 1.206);
+  g.rotation.y = 0.79;
+  const beat = t * 7.1;
+  torso.rotation.z = 0.024 * sin(beat * 0.5);
+  face.rotation.set(0.062 + 0.053 * sin(beat), 0.11 + 0.13 * sin(beat * 0.25), -0.056);
+  for (const side of sides) {
+    stand(side, 0, 0);
+    if (side.s === -1)
+      arms(side, [-0.449, 0.626, 0.252], [-0.248, 0.482 + 0.13 * sin(beat), 0.477], 0.48 * sin(beat), 1.21, -0.6);
+    else arms(side, [0.387, 0.393, 0.18], [0.531, 0.64 + 0.031 * sin(beat * 0.25), 0.324], -0.85, 0.42, 0.35);
+  }
+  notes.forEach((note, i) => {
+    const u = (t * 0.61 + i / notes.length) % 1;
+    note.position.set(0.728 + 0.15 * sin(4 * u + i * 3) + 0.228 * u, 1.028 + u * 0.91, 0.16);
+    note.rotation.z = -0.19 + 0.26 * sin(i + u * 6);
+    note.scale.setScalar(Math.sqrt(sin(PI * u)));
+  });
+}
+
+export function animateActor(actor, props, mode, state) {
+  const { g, face, torso } = actor;
+  const { keys, page, guitar, notes } = props;
+  const { action, time, step } = state;
+  const desk = mode === 1 && action === "study",
+    music = mode !== 2 && action === "guitar";
+  g.visible = mode !== 2;
+  page.visible = mode === 0 && action === "study";
+  props.chair.position.x = mode !== 2 && action === "walk" ? -1.478 : -1.313;
+  keys.forEach((key) => {
+    key.position.y = 1.17;
+  });
+  guitar.visible = !music;
+  props.instrument.visible = music;
+  notes.forEach((n) => (n.visible = music));
+  // Clear the rug for exercise. Move the assembled table with its book
+  // and cup, and keep the pigeon on its cushion at the edge of the rug.
+  const exercising = mode !== 2 && action === "pushup";
+  props.table.position.set(exercising ? -1.265 : 0.481, exercising ? 0 : 0.058, exercising ? 1.754 : 1.568);
+  props.stool.position.set(exercising ? 0.501 : 1.426, 0.211, exercising ? 2.298 : 1.874);
+  if (mode === 2) return;
+  g.rotation.set(0, 0, 0, "YXZ");
+  g.scale.setScalar(action === "study" ? 1 : 0.84);
+  torso.rotation.set(0, 0, 0);
+  face.rotation.set(0, 0, 0);
+  face.position.set(0, 1.101, desk ? 0.052 : 0.036);
+
+  if (desk) typeAtDesk(actor, keys, time);
+  else if (action === "study") {
+    page.position.set(0.253, 0.738, 1.513);
+    page.rotation.order = "YXZ";
+    study(actor, page, time);
+    page.rotation.y = g.rotation.y;
+  } else if (action === "walk") walk(actor, time, step);
+  else if (action === "pushup") pushup(actor, time);
+  else play(actor, notes, time);
+
+  gravity.set(0, -1, 0).applyQuaternion(inverse.copy(g.quaternion).invert());
+  for (const { s, sleeve, pant, upper, lower, hand, thigh, calf, foot } of actor.sides) {
+    // Keep the shoulder socket inside the moving chest as it leans and twists.
+    const shoulder = delta
+      .set(0.228 * s, 0.595, 0.015)
+      .applyQuaternion(torso.quaternion)
+      .add(torso.position);
+    bone(upper, shoulder.toArray(), lower.position.toArray());
+    sleeve.fit(upper.position, lower.position, hand.position, gravity);
+    pant.fit(thigh.position, calf.position, foot.position, gravity);
+  }
+  actor.top.fit(torso);
+}
