@@ -358,6 +358,36 @@
   .next-world {
     margin-top: -68px;
     padding-top: 68px;
+    height: 100svh;
+    min-height: 0;
+  }
+  .intro {
+    padding-top: clamp(8px, 1.5svh, 16px);
+  }
+  .intro h1 {
+    margin: 10px 0 6px;
+  }
+  .intro-message {
+    margin: 8px 0 0;
+    line-height: 1.7;
+  }
+  .intro a {
+    margin-top: 4px;
+  }
+  .room-slot {
+    min-height: 0;
+  }
+  .model {
+    inset: 0 0 94px;
+  }
+  .rotate-hint {
+    bottom: 75px;
+  }
+}
+@media (max-width: 340px) {
+  .intro-message {
+    font-size: 11px;
+    letter-spacing: 0;
   }
 }
 

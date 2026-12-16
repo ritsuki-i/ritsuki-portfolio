@@ -3,6 +3,8 @@ import { flushSync } from "react-dom";
 import { ArrowUpRight, Check, Copy, Github, Mail, Maximize2 } from "lucide-react";
 import AppData from "./Data/AppData.json";
 import AboutJourney from "./AboutJourney.jsx";
+import AboutData from "./Data/AboutData.json";
+import { competitionProgress } from "./kaggle";
 import HeroTime from "./HeroTime.jsx";
 import "./Home.css";
 
@@ -306,15 +308,15 @@ export default function Home() {
         </section>
 
         <section className="about-section" id="about" aria-labelledby="about-title">
-          <div className="section-wrap about-inner">
+          <div className={`section-wrap about-inner${competitionProgress(AboutData.Kaggle).title ? " has-kaggle" : ""}`}>
             <h2 data-reveal id="about-title">
               About
             </h2>
+            <div className="about-identity" data-reveal>
+              <img src={asset("img/myicon.png")} alt="" />
+              Ritsuki Ishikawa
+            </div>
             <div className="about-body" data-reveal style={{ "--reveal-delay": "0.1s" }}>
-              <div className="about-identity">
-                <img src={asset("img/myicon.png")} alt="" />
-                Ritsuki Ishikawa
-              </div>
               <p>
                 青山学院大学大学院で、深層学習モデルの予測にどのくらい不確かさがあるか、その評価方法を研究しています。
               </p>
@@ -330,6 +332,24 @@ export default function Home() {
                 <Github size={17} /> GitHub <ArrowUpRight size={16} />
               </a>
             </div>
+            {competitionProgress(AboutData.Kaggle).title && (
+              <aside className={`about-kaggle tier-${competitionProgress(AboutData.Kaggle).title.toLowerCase()}`} data-reveal aria-label="Kaggleコンペティションの実績">
+                <div className="kaggle-card-top">
+                <span className="about-kaggle-label">KAGGLE COMPETITIONS</span>
+                <span className="kaggle-card-mark" aria-hidden="true">✦</span>
+                </div>
+                <h3><span>Kaggle</span> {competitionProgress(AboutData.Kaggle).title}</h3>
+                <div className="kaggle-card-rule" aria-hidden="true" />
+                <div className="about-medals">
+                  {Object.entries({ gold: "金", silver: "銀", bronze: "銅" }).map(([key, label]) => (
+                    <div className="about-medal" key={key}>
+                      <span className={`medal medal-${key}`} aria-hidden="true" />
+                      <span>{label} <strong>{competitionProgress(AboutData.Kaggle).counts[key]}</strong> 枚</span>
+                    </div>
+                  ))}
+                </div>
+              </aside>
+            )}
           </div>
           <AboutJourney />
         </section>

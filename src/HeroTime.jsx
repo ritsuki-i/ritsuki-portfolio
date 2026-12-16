@@ -14,7 +14,7 @@ function Introduction({ preview = false }) {
       <p className="intro-message">
         「おもしろい」と心が動くものをつくり、
         <br />
-        その体験を価値に変えることを大切にしています。
+        その体験を「価値に変える」ことを大切にしています。
       </p>
       <a href="#works">
         作品を見る <ArrowDown size={18} />

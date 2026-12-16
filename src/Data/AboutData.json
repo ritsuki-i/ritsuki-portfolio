@@ -132,6 +132,15 @@
       "detail": "株式会社LayerX Ai Workforce事業部のFDEとして、お客様のご要望に沿ったAIワークフローを作成。"
     }
   ],
+  "Kaggle": [
+    { 
+      "Year": "2026 Oct",
+      "Content": "RSNA Knee Abnormality Detection",
+      "Rank":"228th/6299",
+      "Award":"silver",
+      "Solution":"https://github.com/ritsuki-i/RSNA-Knee-Abnormality-Detection"
+    }
+  ],
   "Hackathon": [
     {
       "Year": "2024 May",
