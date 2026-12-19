@@ -50,7 +50,7 @@ export default function AboutJourney() {
                         <span>{item.Rank}</span>
                         {item.Award && <span className="journey-award">
                           {medals[item.Award.toLowerCase()] && <span className={`medal medal-${item.Award.toLowerCase()}`} aria-hidden="true" />}
-                          {medals[item.Award.toLowerCase()] || item.Award}
+                          {medals[item.Award.toLowerCase()] || item.Award}{item.Award.toLowerCase() === "gold" && item.Solo === true ? "（ソロ）" : ""}
                         </span>}
                       </span>
                     )}

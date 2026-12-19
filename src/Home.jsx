@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { ArrowUpRight, Check, Copy, Github, Mail, Maximize2 } from "lucide-react";
 import AppData from "./Data/AppData.json";
 import AboutJourney from "./AboutJourney.jsx";
+import { SiX, SiKaggle } from "react-icons/si";
 import AboutData from "./Data/AboutData.json";
 import { competitionProgress } from "./kaggle";
 import HeroTime from "./HeroTime.jsx";
@@ -323,6 +324,7 @@ export default function Home() {
               <p>
                 学部時代には、頬をなでる感触で涙が流れる感覚を再現する作品をチームで制作しました。個人では、手の動きで操作できるUIやWebアプリを作っています。
               </p>
+              <div className="about-socials">
               <a
                 href="https://github.com/ritsuki-i"
                 target="_blank"
@@ -331,6 +333,9 @@ export default function Home() {
               >
                 <Github size={17} /> GitHub <ArrowUpRight size={16} />
               </a>
+              <a href="https://x.com/ritsuki_ds" target="_blank" rel="noopener noreferrer" className="about-github"><SiX size={17} aria-hidden="true" /> X <ArrowUpRight size={16} /></a>
+              <a href="https://www.kaggle.com/ritsuki0720" target="_blank" rel="noopener noreferrer" className="about-github"><SiKaggle size={17} aria-hidden="true" /> Kaggle <ArrowUpRight size={16} /></a>
+              </div>
             </div>
             {competitionProgress(AboutData.Kaggle).title && (
               <aside className={`about-kaggle tier-${competitionProgress(AboutData.Kaggle).title.toLowerCase()}`} data-reveal aria-label="Kaggleコンペティションの実績">
@@ -344,7 +349,7 @@ export default function Home() {
                   {Object.entries({ gold: "金", silver: "銀", bronze: "銅" }).map(([key, label]) => (
                     <div className="about-medal" key={key}>
                       <span className={`medal medal-${key}`} aria-hidden="true" />
-                      <span>{label} <strong>{competitionProgress(AboutData.Kaggle).counts[key]}</strong> 枚</span>
+                      <span className="about-medal-count"><span>{label}</span><span>×</span><strong>{competitionProgress(AboutData.Kaggle).counts[key]}</strong></span>
                     </div>
                   ))}
                 </div>

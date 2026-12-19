@@ -120,7 +120,7 @@ export default function HeroTime() {
       <div className="room-slot">
         <div className={expanded ? "stage expanded" : "stage"}>
           <div className="model">
-            {status !== "ready" && (
+            {status === "static" && (
               <img
                 className="room-preview"
                 alt="白い鳩のいる作業部屋"
