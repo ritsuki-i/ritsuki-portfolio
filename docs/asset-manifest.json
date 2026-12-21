@@ -1,18 +1,24 @@
 {
   "files": {
-    "main.css": "/ritsuki-portfolio/static/css/main.f78ca7dd.css",
-    "main.js": "/ritsuki-portfolio/static/js/main.ae075ebf.js",
-    "static/js/237.2a602372.chunk.js": "/ritsuki-portfolio/static/js/237.2a602372.chunk.js",
-    "static/js/144.edcd9ce0.chunk.js": "/ritsuki-portfolio/static/js/144.edcd9ce0.chunk.js",
+    "main.css": "/ritsuki-portfolio/static/css/main.eb33a780.css",
+    "main.js": "/ritsuki-portfolio/static/js/main.048c1263.js",
+    "static/css/794.c3258488.chunk.css": "/ritsuki-portfolio/static/css/794.c3258488.chunk.css",
+    "static/js/794.1f717a74.chunk.js": "/ritsuki-portfolio/static/js/794.1f717a74.chunk.js",
+    "static/js/51.dfe0b616.chunk.js": "/ritsuki-portfolio/static/js/51.dfe0b616.chunk.js",
+    "static/js/144.1d75ee1c.chunk.js": "/ritsuki-portfolio/static/js/144.1d75ee1c.chunk.js",
+    "static/js/369.b1df4e7e.chunk.js": "/ritsuki-portfolio/static/js/369.b1df4e7e.chunk.js",
     "static/media/medals.png": "/ritsuki-portfolio/static/media/medals.2173a4e16688bd89b2d6.png",
     "index.html": "/ritsuki-portfolio/index.html",
-    "main.f78ca7dd.css.map": "/ritsuki-portfolio/static/css/main.f78ca7dd.css.map",
-    "main.ae075ebf.js.map": "/ritsuki-portfolio/static/js/main.ae075ebf.js.map",
-    "237.2a602372.chunk.js.map": "/ritsuki-portfolio/static/js/237.2a602372.chunk.js.map",
-    "144.edcd9ce0.chunk.js.map": "/ritsuki-portfolio/static/js/144.edcd9ce0.chunk.js.map"
+    "main.eb33a780.css.map": "/ritsuki-portfolio/static/css/main.eb33a780.css.map",
+    "main.048c1263.js.map": "/ritsuki-portfolio/static/js/main.048c1263.js.map",
+    "794.c3258488.chunk.css.map": "/ritsuki-portfolio/static/css/794.c3258488.chunk.css.map",
+    "794.1f717a74.chunk.js.map": "/ritsuki-portfolio/static/js/794.1f717a74.chunk.js.map",
+    "51.dfe0b616.chunk.js.map": "/ritsuki-portfolio/static/js/51.dfe0b616.chunk.js.map",
+    "144.1d75ee1c.chunk.js.map": "/ritsuki-portfolio/static/js/144.1d75ee1c.chunk.js.map",
+    "369.b1df4e7e.chunk.js.map": "/ritsuki-portfolio/static/js/369.b1df4e7e.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.f78ca7dd.css",
-    "static/js/main.ae075ebf.js"
+    "static/css/main.eb33a780.css",
+    "static/js/main.048c1263.js"
   ]
 }

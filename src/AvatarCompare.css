@@ -1,0 +1,20 @@
+.avatar-comparison { max-width: 780px; margin: 0 auto; padding: 32px 20px 64px; color: #514745; font-family: sans-serif; }
+.avatar-comparison h1 { font-size: 28px; margin: 30px 0 8px; }
+.avatar-comparison p { line-height: 1.7; }
+.compare-buttons { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0; }
+.compare-buttons button, .compare-controls button { border: 1px solid #c9b8b2; background: white; color: #514745; padding: 8px 14px; border-radius: 5px; cursor: pointer; }
+.compare-buttons button[aria-pressed=true] { background: #806b66; color: white; }
+ .compare-stage { width: min(100%, 360px); aspect-ratio: 0.54; margin: 24px auto; position: relative; overflow: hidden; background: #fff; border: 1px solid #e5dcda; }
+.compare-stage.face { width: min(100%, 560px); aspect-ratio: 1; }
+.compare-canvas, .reference-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reference-frame { pointer-events: none; background: #fff; }
+.reference-frame img { position: absolute; top: 0; left: 50%; width: auto; max-width: none; }
+.compare-controls { display: grid; gap: 12px; max-width: 500px; margin: auto; }
+.compare-controls label { display: grid; grid-template-columns: 115px 1fr 48px; align-items: center; gap: 10px; font-size: 14px; }
+.compare-controls input { width: 100%; accent-color: #806b66; }
+.compare-note { color: #756a67; font-size: 13px; }
+.portrait-controls { border: 0; padding: 0; min-width: 0; margin-bottom: 24px; }
+.portrait-controls legend { padding: 0 0 12px; font-weight: 600; }
+.portrait-controls .compare-buttons { margin: 0; }
+.compare-controls input { min-width: 0; }
+.compare-controls[hidden] { display: none; }

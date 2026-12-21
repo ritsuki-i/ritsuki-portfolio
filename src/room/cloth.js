@@ -96,7 +96,6 @@ export function makeGarment(leg, side, color) {
   const count = position.count;
   geo.setAttribute("surface", new T.BufferAttribute(new Float32Array(count).fill(leg ? 4 : 3), 1));
   geo.setAttribute("ease", new T.BufferAttribute(new Float32Array(count), 1));
-  geo.setAttribute("brow", new T.BufferAttribute(new Float32Array(2 * count), 2));
 
   const u = new T.Vector3(),
     v = new T.Vector3(),
@@ -289,7 +288,6 @@ export function sewHoodie(body, sleeves, steps, bottom, top) {
   geo.setAttribute("grain", new T.Float32BufferAttribute(yarn, 3));
   geo.setAttribute("surface", new T.BufferAttribute(new Float32Array(ease.length).fill(3), 1));
   geo.setAttribute("ease", new T.Float32BufferAttribute(ease, 1));
-  geo.setAttribute("brow", new T.BufferAttribute(new Float32Array(2 * ease.length), 2));
   const a = new T.Vector3(),
     b = new T.Vector3(),
     control = new T.Vector3(),

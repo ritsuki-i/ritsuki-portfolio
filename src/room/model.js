@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { animateActor } from "./activities";
+import { exit, cabinet } from "./interludes";
 import { makeCovers } from "./bedding";
 import { portraitMaterial } from "./portrait";
 import { avatarPoses, skin } from "./avatar";
@@ -494,7 +495,8 @@ export function furnish(scene, onLoad) {
   }
 
   // Record player, LPs and speakers
-  const stereo = group(left, -2.452, 0, 1.52, -PI / 2);
+  const stereo = group(left, -cabinet.z, 0, 3.12 + cabinet.x, -PI / 2);
+  stereo.scale.x = cabinet.width / 2.48;
   for (const s of [-1, 1]) {
     for (const k of [-1, 1]) cyl(stereo, dark, s * 1.057, 0.105, k * 0.239, 0.076, 0.21);
     box(stereo, wood, s * 1.185, 0.5, 0, 0.1, 0.75, 0.76);
@@ -689,13 +691,17 @@ export function furnish(scene, onLoad) {
   vine(left, -2.99, 1.531, 0.636, 14);
   const front = group(solids, 0, 0, 2.89);
   const edge = group(solids, 3.303, 0, 0, PI / 2);
-  for (const [p, w] of [
-    [front, 6.63],
-    [edge, 5.77],
+  const gate = group(scene, exit.x, 0, exit.z);
+  for (const [p, a, b] of [
+    [front, -3.315, exit.x - exit.width / 2],
+    [front, exit.x + exit.width / 2, 3.315],
+    [edge, -2.885, 2.885],
+    [gate, -exit.width / 2, exit.width / 2],
   ]) {
-    box(p, 0xebe4da, 0, 0.146, 0, w, 0.62, 0.147, 0.015);
-    box(p, milk, 0, 0.462, 0, w, 0.041, 0.16, 0.012);
+    box(p, 0xebe4da, (a + b) / 2, 0.146, 0, b - a, 0.62, 0.147, 0.015);
+    box(p, milk, (a + b) / 2, 0.462, 0, b - a, 0.041, 0.16, 0.012);
   }
+  box(front, 0xebe4da, exit.x, -0.232, 0, exit.width, 0.444, 0.145, 0.01);
   for (let i = 0; i < 13; i++) shrub(edge, -2.735 + i * 0.176, 0.46, -0.114, 0.55 + random() * 0.34);
   for (let i = 0; i < 10; i++) shrub(front, 1.43 + i * 0.2, 0.465, -0.077, 0.54 + random() * 0.47);
   for (const x of [1.688, 2.741, 2.9, 3.17]) vine(front, x, 0.581, 0.11, 6 + Math.round(random() * 7));
@@ -703,8 +709,8 @@ export function furnish(scene, onLoad) {
   for (let i = 0; i < 5; i++) shrub(front, -3.02 + i * 0.189, 0.456, -0.039, 0.682);
   vine(front, -2.858, 0.586, 0.119, 11);
   vine(front, -2.577, 0.587, 0.111, 7);
-  shrub(front, -0.726, 0.366, -0.315, 1.35, true);
-  shrub(front, -0.354, 0.381, -0.273, 1.04, true);
+  shrub(front, -1.62, 0.366, -0.04, 1.35, true);
+  shrub(front, -1.25, 0.381, -0.04, 1.04, true);
   shrub(front, 0.867, 0.378, -0.174, 0.83);
   photo(front, 0.213, 0.496, 0.119, -0.068, 0.588, 1);
   shrub(shelf, -0.27, 2.968, 0.26, 0.77, true);
@@ -794,16 +800,95 @@ export function furnish(scene, onLoad) {
   }
   const { actor, night, covered } = avatarPoses(scene, { group, part, ball: detail, rod: segment });
   const [duvet, throwLayer] = makeCovers(bed, covered, part, group);
-  // The rigid pieces are merged in local space. Preserve the pivots that
-  // move independently (notably the head relative to the shoulders).
-  const separate = [],
-    batches = [];
-  const character = portraitMaterial();
   const tints = [
     [1.02, 1.01, 1.02],
     [1, 0.855, 0.835],
     [0.47, 0.49, 0.68],
   ];
+  const { batch, character, separate, batches } = meshBatches(shared);
+  const page = group(scene, 0, 0, 0);
+  const paperSheet = new T.PlaneGeometry(0.313, 0.404, 16, 4);
+  paperSheet.rotateX(-PI / 2);
+  const vertices = paperSheet.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i) + 0.1565;
+    vertices.setXYZ(i, x, 0.024 * Math.sin((x * PI) / 0.313), vertices.getZ(i));
+  }
+  paperSheet.computeVertexNormals();
+  part(page, paperSheet, 0xfffbed, 0, 0, 0);
+  for (let i = 0; i < 7; i++)
+    box(page, 0xaea49c, 0.152, 0.026, -0.118 + i * 0.037, 0.139 + (i % 3) * 0.018, 0.002, 0.007);
+  const instrument = guitar.clone();
+  actor.g.add(instrument);
+  instrument.position.set(-0.292, 0.412, 0.316);
+  instrument.rotation.set(0, 0, -1.236);
+  instrument.scale.setScalar(0.655);
+  const notes = Array.from({ length: 3 }, (_, i) => {
+    const note = group(actor.g, 0, 0, 0);
+    const color = [0xc47746, 0x789b8f, 0xb06569][i];
+    ball(note, color, -0.038, 0, 0, 0.064, 0.043, 0.024).rotation.z = 0.39;
+    rod(note, color, [0.017, 0, 0], [0.017, 0.203, 0], 0.012);
+    rod(note, color, [0.017, 0.2, 0], [0.103, 0.154, 0], 0.017);
+    return note;
+  });
+  const props = { keys, page, guitar, notes, instrument, table, stool, chair };
+  prepareActor(actor, batch, character, batches);
+  for (const obj of [page, instrument, gate, ...notes]) batch(obj);
+  for (const obj of [...keys, guitar, keyboard, table, stool, chair, madeBed, support, duvet, throwLayer]) {
+    scene.attach(obj);
+    batch(obj);
+  }
+  batch(night, night, character);
+  batch(solids, scene);
+  // Geometry establishes the depth of each layer even from low camera angles.
+  [night, duvet, throwLayer].forEach((layer, i) => {
+    layer.renderOrder = i + 1;
+  });
+  return {
+    actor,
+    setTime(i, state = { action: "study", time: 0 }) {
+      madeBed.visible = i !== 2;
+      night.visible = support.visible = duvet.visible = throwLayer.visible = i === 2;
+      character.uniforms.tint.value.fromArray(tints[i]);
+      character.uniforms.keyLight.value.set(i === 0 ? -0.47 : 0.68, 0.65, 0.62).normalize();
+      character.uniforms.smile.value = i !== 2 && state.action === "guitar"
+        ? 0.45 + 0.19 * Math.sin(state.time * 1.6) : 0;
+      const gait = state.step?.stride ?? 0;
+      const phase = state.step?.phase ?? 0;
+      const motion = i === 2 ? 0 : 1;
+      const beat = (state.time + 0.35 * Math.sin(state.time * 0.73)) % 4.76;
+      character.uniforms.blink.value =
+        motion * T.MathUtils.smoothstep(beat, 3.05, 3.14) * (1 - T.MathUtils.smoothstep(beat, 3.165, 3.31));
+      character.uniforms.sway.value.set(
+        motion * (0.002 * Math.sin(state.time * 1.45) + 0.005 * gait * Math.sin(phase - 0.42)),
+        motion * (0.001 * Math.sin(state.time * 1.9) + 0.003 * gait * Math.sin(2 * phase - 0.65)),
+      );
+      animateActor(actor, props, i, state);
+      gate.scale.y = 1 - 0.999 * (state.gate ?? 0);
+      haloMaterial.opacity = [0.32, 0.81, 0.96][i];
+      windowPane.material.map = skies[i];
+      lights.forEach((m) => m.color.setScalar(i ? 3.2 : 1.25));
+    },
+    dispose() {
+      artMaps.dispose();
+      screens.forEach((map) => map.dispose());
+      haloTexture.dispose();
+      for (const mesh of [...batches, ...separate]) {
+        if (!mesh.isSprite) mesh.geometry.dispose();
+        if (mesh.material !== shared && mesh.material !== character) mesh.material.dispose();
+      }
+      character.dispose();
+      shared.dispose();
+    },
+  };
+}
+
+export function meshBatches(shared) {
+  // The rigid pieces are merged in local space. Preserve the pivots that
+  // move independently (notably the head relative to the shoulders).
+  const separate = [],
+    batches = [];
+  const character = portraitMaterial();
   function batch(root, output = root, material = shared) {
     root.updateWorldMatrix(true, true);
     const inverse = output.matrixWorld.clone().invert();
@@ -833,8 +918,6 @@ export function furnish(scene, onLoad) {
         if (!geo.hasAttribute("grain")) geo.setAttribute("grain", geo.attributes.position.clone());
         const kind = m.userData.surface ?? (m.userData.tint === skin ? 1 : 0);
         geo.setAttribute("surface", new T.BufferAttribute(new Float32Array(count).fill(kind), 1));
-        if (!geo.hasAttribute("brow"))
-          geo.setAttribute("brow", new T.BufferAttribute(new Float32Array(count * 2), 2));
         if (!geo.hasAttribute("ease")) geo.setAttribute("ease", new T.BufferAttribute(new Float32Array(count), 1));
       }
       list.push(geo);
@@ -853,36 +936,17 @@ export function furnish(scene, onLoad) {
     return mesh;
   }
 
-  const page = group(scene, 0, 0, 0);
-  const paperSheet = new T.PlaneGeometry(0.313, 0.404, 16, 4);
-  paperSheet.rotateX(-PI / 2);
-  const vertices = paperSheet.attributes.position;
-  for (let i = 0; i < vertices.count; i++) {
-    const x = vertices.getX(i) + 0.1565;
-    vertices.setXYZ(i, x, 0.024 * Math.sin((x * PI) / 0.313), vertices.getZ(i));
-  }
-  paperSheet.computeVertexNormals();
-  part(page, paperSheet, 0xfffbed, 0, 0, 0);
-  for (let i = 0; i < 7; i++)
-    box(page, 0xaea49c, 0.152, 0.026, -0.118 + i * 0.037, 0.139 + (i % 3) * 0.018, 0.002, 0.007);
-  const instrument = guitar.clone();
-  actor.g.add(instrument);
-  instrument.position.set(-0.292, 0.412, 0.316);
-  instrument.rotation.set(0, 0, -1.236);
-  instrument.scale.setScalar(0.655);
-  const notes = Array.from({ length: 3 }, (_, i) => {
-    const note = group(actor.g, 0, 0, 0);
-    const color = [0xc47746, 0x789b8f, 0xb06569][i];
-    ball(note, color, -0.038, 0, 0, 0.064, 0.043, 0.024).rotation.z = 0.39;
-    rod(note, color, [0.017, 0, 0], [0.017, 0.203, 0], 0.012);
-    rod(note, color, [0.017, 0.2, 0], [0.103, 0.154, 0], 0.017);
-    return note;
-  });
-  const props = { keys, page, guitar, notes, instrument, table, stool, chair };
+  return { batch, character, separate, batches };
+}
+
+export function prepareActor(actor, batch, character, batches) {
   const { face, torso, sides } = actor;
   face.removeFromParent();
   batch(torso, torso, character);
   torso.add(face);
+  face.traverse((mesh) => {
+    if (mesh.name === "cornea") mesh.material.uniforms.keyLight = character.uniforms.keyLight;
+  });
   batch(face, face, character);
   // One continuous hood, body and two sleeves, plus two trouser panels.
   for (const { mesh } of [actor.top, ...sides.map((side) => side.pant)]) {
@@ -893,47 +957,4 @@ export function furnish(scene, onLoad) {
   for (const { upper, lower, hand, thigh, calf, foot } of sides) {
     for (const pivot of [upper, lower, hand, thigh, calf, foot]) batch(pivot, pivot, character);
   }
-  for (const obj of [page, instrument, ...notes]) batch(obj);
-  for (const obj of [...keys, guitar, keyboard, table, stool, chair, madeBed, support, duvet, throwLayer]) {
-    scene.attach(obj);
-    batch(obj);
-  }
-  batch(night, night, character);
-  batch(solids, scene);
-  // Geometry establishes the depth of each layer even from low camera angles.
-  [night, duvet, throwLayer].forEach((layer, i) => {
-    layer.renderOrder = i + 1;
-  });
-  return {
-    setTime(i, state = { action: "study", time: 0 }) {
-      madeBed.visible = i !== 2;
-      night.visible = support.visible = duvet.visible = throwLayer.visible = i === 2;
-      character.uniforms.tint.value.fromArray(tints[i]);
-      const gait = state.step?.stride ?? 0;
-      const phase = state.step?.phase ?? 0;
-      const motion = i === 2 ? 0 : 1;
-      const beat = (state.time + 0.35 * Math.sin(state.time * 0.73)) % 4.76;
-      character.uniforms.blink.value =
-        motion * T.MathUtils.smoothstep(beat, 3.05, 3.14) * (1 - T.MathUtils.smoothstep(beat, 3.165, 3.31));
-      character.uniforms.sway.value.set(
-        motion * (0.002 * Math.sin(state.time * 1.45) + 0.005 * gait * Math.sin(phase - 0.42)),
-        motion * (0.001 * Math.sin(state.time * 1.9) + 0.003 * gait * Math.sin(2 * phase - 0.65)),
-      );
-      animateActor(actor, props, i, state);
-      haloMaterial.opacity = [0.32, 0.81, 0.96][i];
-      windowPane.material.map = skies[i];
-      lights.forEach((m) => m.color.setScalar(i ? 3.2 : 1.25));
-    },
-    dispose() {
-      artMaps.dispose();
-      screens.forEach((map) => map.dispose());
-      haloTexture.dispose();
-      for (const mesh of [...batches, ...separate]) {
-        if (!mesh.isSprite) mesh.geometry.dispose();
-        if (mesh.material !== shared && mesh.material !== character) mesh.material.dispose();
-      }
-      character.dispose();
-      shared.dispose();
-    },
-  };
 }

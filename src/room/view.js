@@ -1,5 +1,6 @@
 import * as T from "three";
 import { activityClock } from "./activities";
+import { foreground, interludes } from "./interludes";
 import { furnish } from "./model";
 
 // 箱庭の初期表示と「視点を戻す」の俯角（度）。大きくすると、より上から見下ろします。
@@ -162,6 +163,10 @@ export function createRoom(canvas, preview, onReady) {
   let started = false,
     mode = 0;
   const copy = preview.getContext("2d");
+  const visitor = foreground(canvas, room.actor, renderer);
+  const measureRoute = () => visitor.measure(camera);
+  let story = interludes(mode);
+  let manual = false;
   function draw(i, state) {
     const [top, bottom, power, key, direct, ambient, a, b, c] = modes[i];
     sky.color.set(top);
@@ -178,6 +183,8 @@ export function createRoom(canvas, preview, onReady) {
     windowLight.intensity = c;
     windowLight.color.set([0xffe8b7, 0xff8d33, 0x6d8dff][i]);
     room.setTime(i, state);
+    camera.updateMatrixWorld();
+    if (i === mode) visitor.before(state, current[1]);
 
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
@@ -241,8 +248,20 @@ export function createRoom(canvas, preview, onReady) {
       return;
     }
     lastTick = animate ? now : 0;
-    const state = animate ? clock.advance(elapsed / 1000) : undefined;
-    if (animate && state.action !== lastAction && !previewDirty) dissolve();
+    const dt = elapsed / 1000;
+    const event = story(
+      Math.min(0.1, dt),
+      animate && (!manual || manual === "repair") && clock.studying && !adjusting && goal[2] === 1 && !canvas.closest(".expanded"),
+      measureRoute,
+    );
+    const state = animate ? event || clock.advance(dt) : undefined;
+    if (event) {
+      event.yaw = current[0];
+      event.studyTime = clock.elapsed;
+    }
+    const leavingStudy = event && lastAction === "study";
+    const seated = state?.action === "study" && lastAction === "repair";
+    if (animate && state.action !== lastAction && !previewDirty && !leavingStudy && !seated) dissolve();
     if (animate) lastAction = state.action;
     canvas.dataset.activity = mode === 2 ? "sleep" : state?.action || "study";
     const rate = reduce.matches || now - previous > 75 ? 1 : 1 - Math.exp(-(now - previous) / 56);
@@ -284,7 +303,9 @@ export function createRoom(canvas, preview, onReady) {
     if (!frame) frame = requestAnimationFrame(render);
   }
   function resize() {
+    if (lastAction === "repair") story = interludes(mode);
     endFade();
+    visitor.clear();
     previewDirty = true;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
@@ -314,8 +335,21 @@ export function createRoom(canvas, preview, onReady) {
   observer.observe(canvas);
   const clamp = T.MathUtils.clamp;
   return {
+    selectActivity(action) {
+      manual = action === "auto" ? false : action;
+      clock = activityClock();
+      if (manual && manual !== "repair") clock.select(manual);
+      story = interludes(mode, manual === "repair");
+      visitor.clear();
+      lastTick = 0;
+      endFade();
+      schedule();
+    },
     setTime(i) {
       mode = i;
+      manual = false;
+      visitor.clear();
+      story = interludes(i);
       clock = activityClock();
       lastTick = 0;
       lastAction = "study";
@@ -357,6 +391,7 @@ export function createRoom(canvas, preview, onReady) {
       schedule();
     },
     dispose() {
+      visitor.clear();
       observer.disconnect();
       intersection.disconnect();
       endFade();

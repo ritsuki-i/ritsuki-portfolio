@@ -19,6 +19,40 @@ function makeActor() {
   return actor;
 }
 
+test("each iris sits between the recessed white and the transparent cornea", () => {
+  const { face } = makeActor();
+  const layers = ["sclera", "iris", "cornea"].map(name => face.getObjectsByProperty("name", name));
+  for (const meshes of layers) expect(meshes).toHaveLength(2);
+  for (const side of [0, 1]) {
+    const [sclera, iris, cornea] = layers.map(pair => pair[side]);
+    expect(cornea.material.transparent).toBe(true);
+    expect(cornea.material.depthTest).toBe(true);
+    const ray = new Raycaster(new Vector3(side ? 30.8 : -30.8, side ? -16.8 : -20.1, 100), new Vector3(0, 0, -1));
+    const hits = ray.intersectObjects([sclera, iris, cornea], false);
+    expect([...new Set(hits.map(hit => hit.object.name))]).toEqual(["cornea", "iris", "sclera"]);
+  }
+});
+
+test("both eyelids meet at full blink and stay anchored at the socket", () => {
+  const { face } = makeActor();
+  const lids = ["upper lid", "lower lid"].map(name => face.getObjectsByProperty("name", name));
+  for (const side of [0, 1]) {
+    const pair = lids.map(meshes => meshes[side].geometry.attributes);
+    for (const { position, grain } of pair) {
+      expect(position.array.every(Number.isFinite)).toBe(true);
+      expect(grain.array.every(Number.isFinite)).toBe(true);
+      for (let i = position.count - 49; i < position.count; i++) {
+        expect(new Vector3().fromBufferAttribute(grain, i).length()).toBeLessThan(1e-5);
+      }
+    }
+    for (let i = 49; i < 98; i++) {
+      const [a, b] = pair.map(({ position, grain }) =>
+        new Vector3().fromBufferAttribute(position, i).add(new Vector3(0, grain.getX(i), grain.getY(i))));
+      expect(a.distanceTo(b)).toBeLessThan(1e-5);
+    }
+  }
+});
+
 test("each garment is continuous through the bend, with the weave anchored to the same vertices", () => {
   const { sleeve, pant } = makeActor().sides[0];
   for (const panel of [sleeve, pant]) {

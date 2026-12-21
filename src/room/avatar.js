@@ -1,5 +1,6 @@
 import * as T from "three";
 
+import { makeEye, openSockets } from "./eyes";
 import { makeGarment, sewHoodie } from "./cloth";
 
 export const headScale = 0.00272;
@@ -297,28 +298,32 @@ export function avatarPoses(root, { group, part, ball, rod }) {
     // Filter the left/right tracing errors over a small arc of the jaw,
     // leaving the chin, eye plane and nose profile at their measured depth.
     const rows = outlines.map((row, i) => {
-      if (i < 2 || row[0] > -38) return row;
+      if (i < 2 || row[0] > -30) return row;
       const smoothed = row.slice();
-      for (const col of [1, 4]) {
+      for (const col of [1, 2, 3, 4]) {
         let total = 0,
           sum = 0;
         for (const point of outlines) {
-          const weight = Math.exp(-(((point[0] - row[0]) / 2.6) ** 2));
+          const weight = Math.exp(-(((point[0] - row[0]) / (col === 1 || col === 4 ? 4.6 : 2.35)) ** 2));
           sum += weight * point[col];
           total += weight;
         }
-        smoothed[col] = T.MathUtils.lerp(row[col], sum / total, 0.75);
+        smoothed[col] = T.MathUtils.lerp(row[col], sum / total, 0.94);
       }
       return smoothed;
     });
-    const steps = 64;
+    const steps = 112;
     const jaw = profile(face, skin, rows, steps);
     jaw.userData.surface = 1.25;
     const points = jaw.geometry.attributes.position;
+    // A recessed orbital plane lets the outer canthus turn into the temple.
+    function socket(x, y) {
+      return 8.1 * Math.exp(-(((Math.abs(x) - 30) / 18) ** 2 + ((y + 17) / 15) ** 2));
+    }
     // Preserve the drawing's coordinates through batching for the face shadow.
     jaw.geometry.setAttribute("grain", points.clone());
     const cheeks = [];
-    const rose = new T.Color(0xff8773),
+    const rose = new T.Color(0xff9687),
       base = new T.Color(skin),
       shadow = new T.Color(0xe4a69e);
     for (let i = 0; i < points.count; i++) {
@@ -326,14 +331,15 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         y = points.getY(i),
         z = points.getZ(i);
       const row = Math.floor(i / steps);
+      if (z > 0) points.setZ(i, z - socket(x, y));
       const relief = contours[row][5];
       if (relief && z > 40) {
         const width = y < -49 ? 9 : 4.6;
         points.setZ(i, z + relief * (y < -49 ? 0.74 : 0.85) * Math.exp(-(((x - rows[row][4]) / width) ** 2)));
       }
       const blush = Math.exp(-(((Math.abs(x) - 36) / 19) ** 2 + ((y + 35) / 13) ** 2));
-      const c = base.clone().lerp(rose, T.MathUtils.smoothstep(z, 8, 39) * blush * 0.5);
-      if (z > 59 && relief) c.lerp(rose, 0.042 * relief * Math.exp(-((x / 5) ** 2)));
+      const c = base.clone().lerp(rose, T.MathUtils.smoothstep(z, 8, 39) * blush * 0.37);
+      if (z > 59 && relief) c.lerp(rose, 0.022 * relief * Math.exp(-((x / 5) ** 2)));
       c.lerp(shadow, 0.16 * T.MathUtils.smoothstep(-y, 60, 78));
       cheeks.push(c.r, c.g, c.b);
     }
@@ -362,11 +368,13 @@ export function avatarPoses(root, { group, part, ball, rod }) {
     const hull = jaw.geometry.clone();
     const edges = hull.attributes.position;
     for (let i = 0; i < edges.count; i++) {
-      vector.fromBufferAttribute(edges, i).addScaledVector(blend.fromBufferAttribute(normals, i), 0.89);
+      const width = 0.87 * (1 - 0.4 * T.MathUtils.smoothstep(points.getZ(i), 61, 72));
+      vector.fromBufferAttribute(edges, i).addScaledVector(blend.fromBufferAttribute(normals, i), width);
       edges.setXYZ(i, vector.x, vector.y, vector.z);
     }
-    face.add(new T.Mesh(hull, new T.MeshBasicMaterial({ color: 0x996b67, side: T.BackSide })));
+    face.add(new T.Mesh(hull, new T.MeshBasicMaterial({ color: 0x7c514e, side: T.BackSide })));
     jaw.geometry.setAttribute("color", new T.Float32BufferAttribute(cheeks, 3));
+    const socketBoundary = !asleep && openSockets(jaw.geometry, rows, steps);
     // Distance to the cheek at the eye line. Draw the lids and irises on that curve.
     function depth(x, y) {
       const i = rows.findIndex((row) => row[0] > y);
@@ -377,7 +385,7 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         d = T.MathUtils.lerp(a[2], b[2], t);
       return (
         T.MathUtils.lerp(a[3], b[3], t) +
-        d * Math.sqrt(Math.max(0.02, 1 - ((x - T.MathUtils.lerp(a[4], b[4], t)) / w) ** 2))
+        d * Math.sqrt(Math.max(0.02, 1 - ((x - T.MathUtils.lerp(a[4], b[4], t)) / w) ** 2)) - socket(x, y)
       );
     }
     // A continuous stroke follows the eye plane and narrows at the ends.
@@ -399,7 +407,7 @@ export function avatarPoses(root, { group, part, ball, rod }) {
       return part(face, strip, color, 0, 0, 0);
     }
     for (const s of [-1, 1]) {
-      const ear = group(face, s * 61.3, -32 + s * 3, -13, s * 0.89);
+      const ear = group(face, s * 62, -30 + s * 3, -17 - 3 * s, s * 0.79);
       ear.rotation.z = -s * 0.36;
       // A rolled rim and a shallow concha form a single ear surface.
       const auricle = profile(
@@ -421,23 +429,24 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         40,
       );
       auricle.rotation.x = Math.PI / 2;
+      auricle.userData.surface = 1.4;
       const earColor = [],
         earPoints = auricle.geometry.attributes.position;
       for (let j = 0; j < earPoints.count; j++) {
         const ring = Math.floor(j / 40),
           h = -earPoints.getZ(j);
         const dye = new T.Color(
-          [0xf1bcb0, 0xf6bcb0, 0xcc8274, 0xffd0bd, skin, skin, 0xffe6d8, 0xf9b4a1, 0xe57e71, 0xffb5a5, 0xffbcac][
+          [0xf1bcb0, 0xf6bcb0, 0xb76960, 0xffd0bd, skin, skin, 0xffe6d8, 0xf7b9ae, 0xd57269, 0xe58272, 0xffb5a5][
             ring
           ],
         );
         if (ring >= 7) dye.lerp(new T.Color(0xffddc7), 0.69 * T.MathUtils.smoothstep(-h, -2, 10));
         earColor.push(dye.r, dye.g, dye.b);
-        earPoints.setX(j, earPoints.getX(j) * (1 + 0.009 * h));
+        earPoints.setX(j, earPoints.getX(j) * (1 + 0.011 * h));
       }
       auricle.geometry.setAttribute("color", new T.Float32BufferAttribute(earColor, 3));
       auricle.geometry.computeVertexNormals();
-      ball(ear, skin, -s * 11, -5, 7, 3.6, 5.4, 3.8);
+      ball(ear, 0xffcaba, -s * 12, -5, 6, 3.5, 4.4, 2.8);
       const curl = new T.CatmullRomCurve3(
         [
           [-14, 6, 7],
@@ -451,81 +460,52 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         const h = y + s * 1.65 - 0.35;
         return [s * x, h, depth(s * x, h) + d];
       };
-      const brow = (t) => eyePos(11 + 37 * t, 9 + 2.6 * Math.sin(t * Math.PI) - 2.3 * t, 1.5);
-      stroke(0x9c7266, brow, (t) => 0.88 - 0.55 * t, 18);
-      // A rounded upper lid tapers into a slightly lower outer corner.
-      const arch = (t) => Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.78);
-      const lid = (t) => (asleep ? -19 - 4.4 * arch(t) - 1.4 * t : -18.3 + 7.7 * arch(t) - 0.65 * t);
-      const lash = (t) => eyePos(12 + 41 * t, lid(t), 2.24);
-      const upper = stroke(0x280f0c, lash, (t) => 0.12 + arch(t) * 1.89 + 1.06 * t);
-      if (asleep) continue;
-      upper.userData.surface = 0.12;
-      stroke(
-        0xd6a092,
-        (t) => eyePos(12 + 41 * t, lid(t) + 3.9, 1.68),
-        (t) => 0.42 * arch(t),
-      ).userData.surface = 0.12;
-      const pos = [],
-        colors = [],
-        triangles = [];
-      const n = 52,
-        m = 23;
-      const sclera = new T.Color(0xfffafa),
-        iris = new T.Color(0xb69e91),
-        edge = new T.Color(0x5b403b);
-      for (let j = 0; j <= m; j++)
-        for (let i = 0; i <= n; i++) {
-          const u = i / n,
-            v = j / m;
-          const x = 12 + 41 * u;
-          const y = T.MathUtils.lerp(lid(u), -18.3 - 9.95 * arch(u) - 0.65 * u, v);
-          pos.push(...eyePos(x, y, 1.4));
-          const dx = (x - 30.8) / 10.15,
-            dy = (y + 18.1) / 12.1;
-          const r = Math.hypot(dx, dy);
-          const c = sclera.clone().lerp(new T.Color(0xdccdd0), 0.75 * (1 - v) ** 3);
-          if (r < 1) {
-            c.copy(iris).lerp(new T.Color(0x251515), 1.0 * (1 - v) ** 1.57);
-            c.lerp(new T.Color(0xffe7d8), 0.79 * v * v);
-            c.lerp(edge, 0.88 * T.MathUtils.smoothstep(r, 0.79, 1));
-            c.lerp(
-              new T.Color(0x30211d),
-              0.95 * (1 - T.MathUtils.smoothstep(Math.hypot(dx, dy * 0.78), 0.12, 0.26)),
-            );
-            c.lerp(new T.Color(0xeee6ec), 0.49 * Math.exp(-((r - 0.68) ** 2) / 0.013) * v ** 3);
-          }
-          colors.push(c.r, c.g, c.b);
-          const k = j * (n + 1) + i;
-          if (i && j) triangles.push(k, k - 1, k - n - 2, k, k - n - 2, k - n - 1);
-        }
-      const eye = new T.BufferGeometry();
-      eye.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-      eye.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-      eye.setIndex(triangles);
-      eye.computeVertexNormals();
-      part(face, eye, 0xffffff, 0, 0, 0).userData.surface = 0.24;
-      ball(face, 0xffffff, ...eyePos(30.6 - s * 2, -14.1, 2.47), 1.36, 1.71, 0.66).userData.surface = 0.24;
-      ball(face, 0xfffbfa, ...eyePos(30.6 + s * 5.5, -21.8, 2.3), 0.77, 0.72, 0.48).userData.surface = 0.24;
-      for (let f = 0; f < 4; f++) {
-        const x = 36 + f * 3.1;
-        rod(face, 0xcf9383, eyePos(x, -28 + f * 0.96, 1.2), eyePos(x - 1, -29.7 + f * 0.96, 1.2), 0.3);
+      const brow = (t) => eyePos(11.5 + 36 * t, 8.6 + 3.3 * Math.sin(t * Math.PI) - 2.1 * t, 0.9);
+      stroke(0x9c7266, brow, (t) => 0.98 * Math.sin(t * Math.PI) ** 0.45, 24);
+      if (asleep) {
+        stroke(
+          0x412321,
+          (t) => eyePos(12 + 41 * t, -19 - 4.4 * Math.sin(Math.PI * t) - 1.4 * t, 1.6),
+          (t) => 0.08 + Math.sin(Math.PI * t) * 1.85 + 0.76 * t,
+        );
+        continue;
       }
-      for (let f = 0; f < 3; f++) {
-        const flick = (t) => eyePos(47 + 10 * t, -15.6 - f * 1.04 - 1.25 * Math.sin(Math.PI * t), 2.28);
-        stroke(0x533433, flick, (t) => (0.75 - f * 0.12) * (1 - t), 6).userData.surface = 0.12;
+      makeEye(face, s, depth, part, socketBoundary);
+    }
+    // Contoured upper lip, lip seam and lower lip. Store the difference
+    // between relaxed and smiling positions in the space of the face.
+    const lips = [], lipTint = [], smileDelta = [], lipFaces = [];
+    const lipRows = [
+      [-2.4, -0.7, 0xffeae1], [-1.4, 0.36, 0xffdfd4], [-0.52, 0.45, 0xffc1b4],
+      [-0.32, 0.25, 0x9a564d], [0.27, 0.28, 0x884c48], [0.51, 0.46, 0xedb6ab],
+      [1.1, 0.32, 0xffd8cb], [2.4, -0.65, 0xffeae1],
+    ];
+    for (const [j, [dy, dz, pigment]] of lipRows.entries()) {
+      for (let i = 0; i <= 32; i++) {
+        const t = i / 16 - 1, fullness = Math.sqrt(Math.max(0, 1 - t * t));
+        const lip = (smile) => {
+          const x = t * (8.95 + 2.9 * smile);
+          const y = -53.85 + 0.27 * t + (0.2 + 2.95 * smile) * t * t + dy * fullness;
+          const relief = 1.7 * Math.exp(-((x / 9) ** 2)) + 0.36;
+          return new T.Vector3(x, y, depth(x, y) + relief + dz * fullness);
+        };
+        const rest = lip(asleep ? 0.1 : 0);
+        lips.push(...rest.toArray());
+        smileDelta.push(...lip(1).sub(rest).toArray());
+        lipTint.push(...new T.Color(pigment).toArray());
+        const k = 33 * j + i;
+        if (i && j) lipFaces.push(k, k - 1, k - 34, k, k - 34, k - 33);
       }
     }
-    const smile = asleep ? 0.45 : -0.38;
-    const mouth = (x) => {
-      const y = -53.85 + 0.039 * x + smile * (x / 8.5) ** 2;
-      return [x, y, depth(x, y) + 0.6 + 1.56 * Math.exp(-((x / 9) ** 2))];
-    };
-    stroke(
-      0x97564c,
-      (t) => mouth(17 * t - 8.5),
-      (t) => 0.37 + 0.19 * Math.abs(2 * t - 1),
-      16,
-    );
+    const mouth = new T.BufferGeometry();
+    mouth.setAttribute("position", new T.Float32BufferAttribute(lips, 3));
+    mouth.setAttribute("color", new T.Float32BufferAttribute(lipTint, 3));
+    mouth.setAttribute("grain", new T.Float32BufferAttribute(smileDelta, 3));
+    mouth.setIndex(lipFaces);
+    mouth.computeVertexNormals();
+    const mouthMesh = part(face, mouth, 0xffffff, 0, 0, 0);
+    mouthMesh.userData.surface = 0.36;
+    mouthMesh.name = "lips";
     partedHair(face);
   }
 
@@ -537,12 +517,16 @@ export function avatarPoses(root, { group, part, ball, rod }) {
       p,
       0xa37e73,
       [
-        [-64, 2, 2, -15],
-        [-57, 32, 16, -17],
-        [-51, 41, 20, -19],
-        [-43, 52, 27, -22],
-        [-27, 63, 43, -20],
-        [23, 78, 53, -17],
+        [-67, 1, 1, -31],
+        [-63, 14, 8, -31],
+        [-57, 29, 15, -31],
+        [-48, 43, 23, -32],
+        [-38, 54, 33, -29],
+        [-27, 59, 43, -20],
+        [-13, 64, 53, -12],
+        [-6, 79, 55, -11],
+        [4, 86, 60, -10],
+        [23, 82, 58, -14],
         [52, 67, 50, -5],
         [77, 56, 46, -6],
         [95, 27, 27, -3],
@@ -571,7 +555,7 @@ export function avatarPoses(root, { group, part, ball, rod }) {
           for (let j = 0; j <= 8; j++) {
             const u = j / 8;
             const x = side * (t * 20 - 0.25);
-            const y = 49 + layer * 3.4 + u * 4.6 + Math.sin(Math.PI * t * 1.5) * (1.7 + 2.8 * layer) + 2 * t;
+            const y = 47 + layer * 4.4 + u * 5.7 + Math.sin(Math.PI * t * 1.5) * (1.2 + 2.5 * layer) + t + side * t;
             const z = 55 + 4 * Math.sin(Math.PI * t) + 2 * layer + Math.sin(u * Math.PI) * 1.3;
             verts.push(x, y, z);
             const c = new T.Color(0x865c52).lerp(new T.Color(0xad8271), 0.3 * Math.sin(u * Math.PI) + 0.27 * t);
@@ -736,8 +720,8 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         s < 0 ? [0, 1.33, 2.91, 4.54, 6.32, 9.06, 11.07, 14] : [0, 1.55, 3.27, 4.8, 7.45, 9.22, 11.85, 14];
       const ends =
         s < 0 ? [0.24, 1.74, 4.53, 5.78, 7.44, 10.23, 12.81] : [0.44, 1.68, 4.44, 6.08, 8.77, 10.9, 12.54];
-      const n = 14,
-        m = 28;
+      const n = 19,
+        m = 36;
       const sections = Array.from({ length: m + 1 }, (_, j) => section(j / m));
       const root = new T.Color(0x79564f),
         light = new T.Color(0xf4d8c8);
@@ -745,11 +729,11 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         const vertices = [],
           indices = [],
           colors = [];
-        const amplitude = 2.85 + 1.05 * Math.cos(2.41 * lock + s);
+        const amplitude = 2.22 + 0.89 * Math.cos(2.41 * lock + s);
         for (let j = 0; j <= m; j++) {
           const t = j / m;
           const flowing = Math.sin(Math.PI * t);
-          const tip = T.MathUtils.smoothstep(t, 0.744 + 0.031 * Math.sin(lock * 2 + s), 1);
+          const tip = T.MathUtils.smoothstep(t, 0.744 + 0.031 * Math.sin(lock * 2 + s) - (lock >= 4 ? 0.084 : 0), 1);
           const strand = sections[j];
           for (let i = 0; i <= n; i++) {
             const u = i / n;
@@ -806,16 +790,35 @@ export function avatarPoses(root, { group, part, ball, rod }) {
               pnt.z += 6.8 * T.MathUtils.smoothstep(t, 0.72, 0.91) * (1 - 0.53 * tip);
               pnt.y -= tip * (lock === 0 ? 2.2 : 3.8) * (0.88 + 0.46 * s);
             }
-            const c = new T.Color(0xc69a85);
-            const shade = 0.088 + 0.65 * Math.exp(-t * 13) + 0.15 * tip + 0.58 * Math.exp(-arch * 9);
+            // Tuck the nape inwards and keep the fringe clear of the eyelids.
+            const nape = T.MathUtils.smoothstep(-pnt.z, 6, 45) * T.MathUtils.smoothstep(-pnt.y, 8, 59);
+            pnt.x *= 1 - 0.08 * nape;
+            pnt.y += nape * (Math.abs(pnt.x) * 0.18 - 2);
+            if (a < 3.6) pnt.y += 4.3 * tip;
+            // Carry the part into a whorl instead of a perfectly straight centre seam.
+            const crown = T.MathUtils.smoothstep(pnt.y, 58, 98);
+            pnt.x += crown * (3.8 * Math.sin(pnt.z * 0.055) - 1.2);
+            pnt.y += crown * (1.6 * Math.sin(0.067 * pnt.z + s * Math.min(1, Math.abs(pnt.x) / 15)) - 2.4 * Math.exp(-((pnt.x / 6) ** 2)));
+            if (lock === 0) pnt.x -= s * 3.8 * Math.exp(-(((pnt.y - 12) / 22) ** 2));
+            if (lock === 3 || lock === 4) {
+              const overEar = T.MathUtils.smoothstep(t, 0.52, 0.93);
+              pnt.y += overEar * 6 * Math.exp(-(((pnt.z + 13) / 22) ** 2));
+            }
+            if (lock >= 4) {
+              const drape = T.MathUtils.smoothstep(t, 0.56, 0.96);
+              pnt.z -= drape * 8 * back;
+              pnt.y -= drape * (3 + 6 * back + 2 * Math.sin(a * 2.3));
+            }
+            const c = new T.Color(0xc79e8e);
+            const shade = 0.088 + 0.65 * Math.exp(-t * 13) + 0.15 * tip + 0.39 * Math.exp(-arch * 10);
             c.lerp(root, shade);
             if (t < 0.08) c.multiplyScalar(0.65 + 4.375 * t);
             const band = (pnt.y - 45 + 6 * Math.sin(a * 0.86 + t + s * 0.8)) / 17;
-            c.lerp(light, (0.15 + 0.245 * arch) * Math.exp(-band * band) + 0.092 * arch);
+            c.lerp(light, (0.15 + 0.164 * arch) * Math.exp(-band * band) + 0.061 * arch);
             c.multiplyScalar(
               0.986 +
                 0.028 * Math.cos(a * 16 + t * 5) -
-                0.14 * Math.exp(-((Math.sin(2 * Math.PI * u + 0.13 * t) / 0.085) ** 2)),
+                0.035 * Math.exp(-((Math.sin(2 * Math.PI * u + 0.13 * t) / 0.085) ** 2)),
             );
             colors.push(c.r, c.g, c.b);
             vertices.push(pnt.x, pnt.y, pnt.z);
@@ -835,14 +838,6 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         const flow = [];
         for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) flow.push(i / n, j / m, lock + 0.29 * s);
         geo.setAttribute("grain", new T.Float32BufferAttribute(flow, 3));
-        // Fine eyebrow colour shows through the fringe as in the drawing.
-        const brow = [];
-        for (let i = 0; i < vertices.length; i += 3) {
-          const t = (Math.abs(vertices[i]) - 11) / 37;
-          const y = 9 + 2.6 * Math.sin(t * Math.PI) - 2.3 * t + s * 1.1 - 0.85;
-          brow.push(vertices[i + 1] - y, Math.min(vertices[i + 2] - 38, t * 37, (1 - t) * 37));
-        }
-        geo.setAttribute("brow", new T.Float32BufferAttribute(brow, 2));
       }
       // The lighter top layer splits into curved, offset points over the
       // brow and ear. Each lock has its own tapered width and outward axis.
@@ -854,33 +849,33 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         const pts = [],
           tint = [],
           flow = [],
-          idx = [],
-          brows = [];
-        const steps = 12,
-          across = width > 6 ? 4 : 3;
+          idx = [];
+        // Give the larger curls a rounded underside instead of a flat
+        // ribbon edge where the profile turns back towards the temple.
+        const solid = width > 5 && seed < 50;
+        const steps = solid ? 24 : 18,
+          across = solid ? 12 : width > 6 ? 6 : 3;
         const color = new T.Color(dark ? 0xb58c7b : 0xc29c89);
         for (let j = 0; j <= steps; j++) {
           const t = j / steps,
             point = curve.getPoint(t);
-          const sideways = new T.Vector3().crossVectors(curve.getTangent(t), axis).normalize();
+          const tangent = curve.getTangent(t);
+          const sideways = new T.Vector3().crossVectors(tangent, axis).normalize();
+          const outward = new T.Vector3().crossVectors(sideways, tangent).normalize();
           const w = width * (0.006 + 0.994 * Math.sin(t * 2.5)) * (1 - t ** 2.4);
           for (let i = 0; i <= across; i++) {
-            const u = i / across,
-              arch = Math.sin(Math.PI * u);
+            const theta = 2 * Math.PI * i / across;
+            const u = solid ? 0.5 - 0.5 * Math.cos(theta) : i / across;
+            const arch = solid ? Math.sin(theta) : Math.sin(Math.PI * u);
             const v = point
               .clone()
               .addScaledVector(sideways, w * (2 * u - 1))
-              .addScaledVector(axis, 0.31 * w * arch);
-            const c = color.clone().lerp(light, 0.26 * Math.exp(-(((v.y - 45) / 21) ** 2)) * arch);
-            c.multiplyScalar(0.68 + 0.29 * arch + 0.076 * t);
+              .addScaledVector(outward, (0.29 + 0.055 * Math.sin(seed + 3 * t)) * w * arch);
+            const c = color.clone().lerp(light, 0.26 * Math.exp(-(((v.y - 45) / 21) ** 2)) * Math.max(0, arch));
+            c.multiplyScalar(0.78 + 0.205 * arch + 0.07 * t);
             pts.push(v.x, v.y, v.z);
             tint.push(c.r, c.g, c.b);
             flow.push(u, t, seed);
-            const f = (Math.abs(v.x) - 11) / 37;
-            brows.push(
-              v.y - (9 + 2.6 * Math.sin(f * Math.PI) - 2.3 * f + s * 1.1 - 0.85),
-              Math.min(v.z - 38, f * 37, (1 - f) * 37),
-            );
             const k = j * (across + 1) + i;
             if (i && j) idx.push(k, k - 1, k - across - 2, k, k - across - 2, k - across - 1);
           }
@@ -890,7 +885,6 @@ export function avatarPoses(root, { group, part, ball, rod }) {
           ["position", pts, 3],
           ["color", tint, 3],
           ["grain", flow, 3],
-          ["brow", brows, 2],
         ])
           layer.setAttribute(key, new T.Float32BufferAttribute(values, size));
         layer.setIndex(idx);
@@ -937,6 +931,21 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         [1, 0, 0],
         48,
         true,
+      );
+      // Short, offset sweeps cross the crown parting before merging into
+      // the larger locks. These use the same face-space guides as the fringe.
+      const offset = s * 4;
+      locklet(
+        [[-3, 55, 6], [6, 50, 11 + offset], [23, 50, 18 + offset], [46, 60, 28], [61, 78, 39]],
+        1.8 + 0.6 * s, [0, 1, 0.2], 18 + s,
+      );
+      locklet(
+        [[-4, 56, -15], [5, 50, -18 + offset], [24, 49, -24 + offset], [43, 60, -34], [55, 78, -48]],
+        1.9 - 0.5 * s, [0, 1, -0.25], 22 + s,
+      );
+      locklet(
+        [[-1, 62, -35], [9, 56, -37 + offset], [25, 59, -48 + offset], [41, 69, -59], [51, 89, -68]],
+        2.1, [0, 1, -0.55], 26 + s,
       );
       // Under the open fringe the roots curl out over the forehead. Stagger
       // the tips to keep the profile soft from oblique angles.
@@ -1073,7 +1082,22 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         31,
         true,
       );
+      // A narrow lower layer fills the space between the temple and the ear.
+      locklet([[61, 96, 28], [76, 126, 25], [80, 146, 16], [77, 160, 11], [71, 170, 9]],
+        14, [1, 0, 0.26], 75, true);
+      locklet([[70, 104, 14], [86, 127, 7], [88, 146, 3], [83, 157, -4], [79, 166, -11]],
+        12, [1, 0, 0.08], 76);
+      locklet([[57, 97, 40], [68, 123, 47], [70, 146, 41], [62, 163, 30], [57, 173, 24]],
+        9, [0.74, 0, 0.67], 77);
       // Longer strands drift over the brow and kick out above the ear.
+      locklet([[7, 74, 55], [14, 84, 80], [17, 122, 97], [13, 151, 94], [4, 166 + s * 3, 81]],
+        4.2, [0.1, 0, 1], 52);
+      locklet([[7, 94, 53], [15, 103, 75], [13, 131, 82], [10, 149, 79], [3 + s, 161, 68]],
+        1.3, [0.1, 0, 1], 53);
+      locklet([[22, 64, 49], [46, 83, 82], [50, 109, 92], [48, 143, 83], [52, 161 + s, 65]],
+        5.7, [0.59, 0, 0.85], 35);
+      locklet([[47, 72, 51], [62, 90, 68], [73, 119, 62], [76, 142, 38], [69, 157, 8]],
+        7.4, [0.85, 0, 0.5], 36);
       locklet(
         [
           [0, 70, 53],
@@ -1256,20 +1280,33 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         const a = ((i + 0.24) * Math.PI) / 22,
           dx = Math.sin(a),
           dz = -Math.cos(a);
-        const end = 217 - 14 * dx ** 2 - 4 * Math.sin(3.7 * i + s);
+        const end = 222 - 22 * dx ** 1.85 - 3.4 * Math.sin(3.7 * i + s);
         locklet(
           [
             [69 * dx, 130, 90 * dz - 9],
             [78 * dx, 156 - 12 * dx, 82 * dz - 10],
             [73 * dx, 180 - 16 * dx, 69 * dz - 16],
-            [61 * dx, end - 15, 42 * dz - 13],
-            [52 * dx + 2 * s, end, 16 * dz - 6],
+            [56 * dx, end - 14, 46 * dz - 17],
+            [50 * dx + 3 * Math.sin(i + s), end, 23 * dz - 12],
           ],
-          15 + 2 * Math.sin(i * 4.7),
+          13 + 3 * Math.sin(i * 4.7),
           [dx, 0, dz],
           10 + i,
           true,
         );
+      }
+      // Fine locks cross the undercut along the curve behind each ear.
+      for (let i = 0; i < 8; i++) {
+        const f = (i + 0.43) / 8;
+        const phase = 4.2 * i + s;
+        const tip = 224 - 16 * f ** 1.6 + 3.1 * Math.sin(phase);
+        locklet([
+          [75 * f, 147, -96 + 49 * f * f],
+          [70 * f + 4, 171 - 10 * f, -90 + 49 * f * f],
+          [59 * f + 5, tip - 20, -67 + 37 * f * f],
+          [49 * f + 3, tip - 6, -48 + 24 * f * f],
+          [44 * f + 3 * Math.cos(phase), tip, -30 + 15 * f * f],
+        ], 6.3 + 2.5 * Math.cos(phase), [0.7 * f, 0, -1], 60 + i, true);
       }
       // Fine sweeps along the back follow the curvature of the larger locks.
       for (let i = 0; i < 5; i++) {
@@ -1357,7 +1394,7 @@ export function avatarPoses(root, { group, part, ball, rod }) {
         const delta = new T.Vector3();
         for (let j = 0; j <= 28; j++) {
           const center = curve.getPointAt(j / 28);
-          const r = (0.66 + 0.17 * Math.sin(idx * 4 + j / 19)) * (1 - (j / 28) ** 6);
+          const r = (0.39 + 0.15 * Math.sin(idx * 4 + j / 19)) * (1 - (j / 28) ** 6);
           for (let i = 0; i < 5; i++) {
             const k = j * 5 + i;
             delta.fromBufferAttribute(pts, k).sub(center).multiplyScalar(r).add(center);
@@ -1383,9 +1420,10 @@ export function avatarPoses(root, { group, part, ball, rod }) {
       rows.push([0.287 * t, 0.062 + flare, 0.063 + flare * 0.87, lean * t]);
       for (let j = 0; j < steps; j++) {
         const front = Math.cos((j * 2 * Math.PI) / steps);
-        const c = light
-          .clone()
-          .lerp(shade, 0.11 + 0.36 * T.MathUtils.smoothstep(t, 0.18, 0.74) + 0.07 * (1 - front));
+        // The jaw sits around halfway up the neck. Its shadow wraps up
+        // towards the ears and fades into the open neckline below.
+        const underJaw = T.MathUtils.smoothstep(t + 0.065 * front, 0.26, 0.57);
+        const c = light.clone().lerp(shade, 0.055 + 0.72 * underJaw + 0.06 * (1 - front));
         colors.push(c.r, c.g, c.b);
       }
     }
@@ -1479,14 +1517,16 @@ export function avatarPoses(root, { group, part, ball, rod }) {
       sneaker(foot, s);
       const hand = group(g, 0, 0, 0);
       ball(hand, skin, 0, -0.018, 0.094, 0.066, 0.039, 0.089);
-      for (let i = 0; i < 4; i++)
-        rod(
-          hand,
-          skin,
-          [(i - 1.5) * 0.029, -0.018, 0.114],
-          [(i - 1.5) * 0.032, -0.042, 0.191 - Math.abs(i - 1) * 0.013],
-          0.014,
-        );
+      for (let i = 0; i < 4; i++) {
+        const x = s * (i - 1.5);
+        const tip = [x * 0.032, -0.042 - i * 0.002, [0.18, 0.191, 0.184, 0.164][i]];
+        const knuckle = [x * 0.031, -0.024, tip[2] - 0.027];
+        const radius = i === 3 ? 0.011 : 0.0135;
+        rod(hand, skin, [x * 0.029, -0.018, 0.114], knuckle, radius);
+        ball(hand, skin, ...knuckle, radius);
+        rod(hand, skin, knuckle, tip, radius * 0.9);
+        ball(hand, 0xffd9cb, ...tip, radius * 0.91);
+      }
       rod(hand, skin, [-s * 0.043, -0.025, 0.064], [-s * 0.092, -0.034, 0.134], 0.021);
       return { s, upper, lower, thigh, calf, hand, foot, sleeve, pant };
     });

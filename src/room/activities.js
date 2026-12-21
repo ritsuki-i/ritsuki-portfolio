@@ -66,6 +66,15 @@ export function activityClock(random = Math.random) {
     until = duration(),
     walk;
   return {
+    select(next) {
+      if (!activities.includes(next)) return;
+      action = next;
+      elapsed = 0;
+      until = Infinity;
+      walk = next === "walk" ? makeWalk(random) : undefined;
+    },
+    get studying() { return action === "study"; },
+    get elapsed() { return elapsed; },
     advance(dt) {
       elapsed += dt;
       while (elapsed >= until) {
@@ -190,6 +199,88 @@ function walk({ g, torso, face, sides }, t, { x, z, heading, stride, phase }) {
   }
 }
 
+function visit(actor, props, state) {
+  const { g, face, sides, torso } = actor;
+  const { time, step, reach, lift, bend, out, returning, turn, strain, yaw, swivel, load } = state;
+  if (state.standing < 1) {
+    const weight = 1 - state.standing;
+    g.scale.setScalar(1);
+    face.position.z = 0.052;
+    typeAtDesk(actor, props.keys, state.studyTime);
+    g.rotation.y *= 1 - swivel;
+    g.position.z += 0.24 * swivel;
+    for (const side of sides) {
+      const s = side.s;
+      const relax = smooth(swivel, 0, 0.48);
+      const blend = (joint, to) => joint.position.toArray().map((v, i) => lerp(v, to[i], relax));
+      arms(side, blend(side.lower, [s * 0.31, 0.39, 0.14]), blend(side.hand, [s * 0.23, 0.29, 0.42]));
+    }
+    const pivots = [g, torso, face, ...sides.flatMap(s => [s.lower, s.hand, s.calf, s.foot])];
+    const seated = pivots.map(p => [p.position.clone(), p.quaternion.clone()]);
+    walk(actor, time, step);
+    pivots.forEach((p, i) => {
+      p.position.lerp(seated[i][0], weight);
+      p.quaternion.slerp(seated[i][1], weight);
+    });
+    g.scale.setScalar(lerp(0.84, 1, weight));
+    torso.rotation.x += 0.26 * sin(PI * weight);
+    for (const side of sides) {
+      bone(side.thigh, [side.s * 0.124, 0.154, 0], side.calf.position.toArray());
+      bone(side.calf, side.calf.position.toArray(), side.foot.position.toArray());
+      bone(side.lower, side.lower.position.toArray(), side.hand.position.toArray());
+    }
+    if (time <= 3.55) {
+      const look = smooth(time, 0.3, 1.1) * weight;
+      face.rotation.x += look * (-0.24 + 0.47 * smooth(time, 2.35, 3.08));
+      face.rotation.y += look * 0.52;
+      face.rotation.z += look * 0.12 * sin(time * 3);
+    }
+    return;
+  }
+  walk(actor, time, step);
+  const { stairs, dx, dy, initial, unit } = state.route;
+  step.climb = stairs ? smooth(out * stairs, 0, 1.3) * step.stride : 0;
+  const tread = step.climb ? step.climb / (stairs * lerp(initial, unit, out)) : 0;
+  step.crouch = Math.min(0.21, -dy * tread * 0.52);
+  // During support the ankle travels back by exactly the distance the
+  // pelvis advances. The other shoe lifts and passes it on the swing.
+  for (const side of sides) {
+    const s = side.s;
+    const cycle = (step.feet + (s > 0 ? 1 : 0)) % 2;
+    const swing = Math.max(0, cycle - 1);
+    const rise = sin(PI * swing) * step.stride;
+    const offset = cycle <= 1 ? 0.5 - cycle : 2 * smooth(swing, 0, 1) - swing - 0.5;
+    const z = offset * (step.stepLength / 0.84 * (step.stride - step.climb) + Math.abs(dx) * tread);
+    const level = step.crouch - dy * tread * offset * (1 - 2 * returning);
+    const ankle = [s * (0.14 + bend * 0.05), -0.887 + level + rise * 0.15 + bend * 0.48
+      - 0.022 * step.stride * (1 - cos(2 * step.phase)), z];
+    const height = 0.154 - ankle[1];
+    const span = Math.hypot(height, z);
+    const flex = Math.sqrt(Math.max(0, 0.524 ** 2 - span * span / 4));
+    legs(side, [s * (0.14 + 0.14 * bend), 0.154 - height / 2 + flex * z / span,
+      z / 2 + flex * height / span], ankle, 0.2 * rise, 0.09 * s);
+  }
+  if (!out) return;
+  const bearing = lerp(state.route.direction, Math.sign(dx) * 1.64, step.climb);
+  const heading = bearing * (1 - turn) + (bearing > 0 ? bearing - PI : bearing + PI) * returning;
+  const start = step.heading - yaw;
+  const delta = heading - start;
+  g.rotation.y = start + Math.atan2(sin(delta), cos(delta)) * smooth(out, 0, 0.38);
+  torso.rotation.x += 0.52 * bend - 0.115 * lift + 0.08 * reach;
+  torso.rotation.z += 0.035 * load + strain;
+  face.rotation.set(0.18 * bend - 0.29 * lift - 0.08 * reach,
+    0.045 * sin(time * 2), -0.08 * load + 0.04 * sin(time * 3));
+  if (!reach) return;
+  for (const side of sides) {
+    const s = side.s;
+    const elbow = [s * 0.46, 0.42 + lift * 0.57, 0.25 + bend * 0.22];
+    const wrist = [s * 0.42, 0.62 - 0.5 * bend + lift * 0.8 + strain * s, 0.56 - 0.23 * lift];
+    const blend = (joint, to) => joint.position.toArray().map((v, i) => lerp(v, to[i], reach));
+    arms(side, blend(side.lower, elbow), blend(side.hand, wrist), -reach * lift,
+      -s * 0.28, -s * reach * 0.18);
+  }
+}
+
 function pushup({ g, face, sides }, t) {
   // Pivot a straight back about the toes. The palms stay planted and
   // the elbows fold back as the shoulders lower.
@@ -246,7 +337,9 @@ export function animateActor(actor, props, mode, state) {
     music = mode !== 2 && action === "guitar";
   g.visible = mode !== 2;
   page.visible = mode === 0 && action === "study";
-  props.chair.position.x = mode !== 2 && action === "walk" ? -1.478 : -1.313;
+  props.chair.rotation.set(0, PI / 2 + 0.174 + (state.swivel ?? 0) * (PI / 2 - 0.174), 0);
+  props.chair.position.x =
+    mode !== 2 && action === "walk" ? -1.478 : -1.313;
   keys.forEach((key) => {
     key.position.y = 1.17;
   });
@@ -272,6 +365,7 @@ export function animateActor(actor, props, mode, state) {
     study(actor, page, time);
     page.rotation.y = g.rotation.y;
   } else if (action === "walk") walk(actor, time, step);
+  else if (action === "repair") visit(actor, props, state);
   else if (action === "pushup") pushup(actor, time);
   else play(actor, notes, time);
 

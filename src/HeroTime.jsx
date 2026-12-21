@@ -9,7 +9,7 @@ function Introduction({ preview = false }) {
     <div className="intro">
       <div className="identity">AI Engineer</div>
       <h1 id={preview ? undefined : "hero-title"}>
-        Curiosity <span>×</span> Impact
+        Curiosity <span>×</span> <span className="impact">Impact</span>
       </h1>
       <p className="intro-message">
         「おもしろい」と心が動くものをつくり、
@@ -49,6 +49,7 @@ export default function HeroTime() {
   const [time, setTime] = useState(initialTime);
   const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState("loading");
+  const [devAction, setDevAction] = useState("auto");
   const canvas = useRef(null);
   const preview = useRef(null);
   const view = useRef(null);
@@ -56,6 +57,7 @@ export default function HeroTime() {
   const next = (time + 1) % 3;
   const promote = useCallback((i) => {
     drag.current = null;
+    setDevAction("auto");
     setTime(i);
     view.current?.setTime(i);
   }, []);
@@ -117,6 +119,28 @@ export default function HeroTime() {
   return (
     <section ref={lens.section} className="studio" data-time={time} aria-labelledby="hero-title">
       <Introduction />
+      {["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname) && (
+        <div className="dev-controls">
+          <label htmlFor="dev-action">主人公の動作</label>
+          <select id="dev-action" value={devAction} disabled={status !== "ready"} onChange={(event) => {
+            const action = event.target.value;
+            if (action === "repair" && time !== 1) promote(1);
+            else if (action === "sleep" && time !== 2) promote(2);
+            else if (!["sleep", "auto"].includes(action) && time === 2) promote(0);
+            setDevAction(action);
+            view.current?.selectActivity(action);
+          }}>
+            <option value="auto">自動</option>
+            <option value="study">勉強・タイピング</option>
+            <option value="walk">歩く</option>
+            <option value="pushup">腕立て</option>
+            <option value="guitar">ギター</option>
+            <option value="sleep">眠る</option>
+            <option value="repair">Impactを直す</option>
+          </select>
+          <button type="button" disabled={status !== "ready"} onClick={() => view.current?.selectActivity(devAction)}>もう一度</button>
+        </div>
+      )}
       <div className="room-slot">
         <div className={expanded ? "stage expanded" : "stage"}>
           <div className="model">

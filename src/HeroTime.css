@@ -73,9 +73,29 @@
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
-.intro h1 span {
+.intro h1 span:not(.impact) {
   color: var(--accent);
   font-size: 0.8em;
+}
+.impact {
+  display: inline-block;
+  transform-origin: 5% 20%;
+}
+.visitor {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 5px #48332a26);
+}
+.studio > .intro .intro-message {
+  transition: opacity 0.35s;
+}
+.studio.repairing > .intro .intro-message {
+  opacity: 0.14;
+}
+.studio.repairing .impact {
+  text-shadow: 0 2px 5px #fff9;
 }
 .intro-message {
   margin: 22px 0 0;
@@ -85,11 +105,19 @@
   text-indent: -0.5em;
   text-wrap: balance;
 }
+.studio[data-time="1"] > .intro h1,
+.next-world[data-time="1"] .intro h1 {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
 .studio[data-time="2"] > .intro h1,
 .next-world[data-time="2"] .intro h1 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(48px, 4.7vw, 104px);
   font-style: italic;
-  font-weight: 400;
+  font-weight: 600;
+  letter-spacing: -0.035em;
 }
 .intro a {
   display: inline-flex;
@@ -283,6 +311,10 @@
   .intro h1 {
     font-size: 4.21vw;
   }
+  .studio[data-time="2"] > .intro h1,
+  .next-world[data-time="2"] .intro h1 {
+    font-size: 4.65vw;
+  }
 
   .rotate-hint {
     bottom: 88px;
@@ -322,6 +354,10 @@
   .intro h1 {
     font-size: clamp(30px, 9.65vw, 67px);
     margin: 19px 0 12px;
+  }
+  .studio[data-time="2"] > .intro h1,
+  .next-world[data-time="2"] .intro h1 {
+    font-size: clamp(30px, 10.1vw, 71px);
   }
   .intro-message {
     margin: 16px 0 4px;
@@ -526,3 +562,7 @@
     width: 34px;
   }
 }
+
+.dev-controls { position: absolute; z-index: 20; right: 12px; top: 88px; display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: #283b40; background: #fffffff2; border: 1px solid #bdc9c7; border-radius: 8px; font-size: 12px; }
+.dev-controls select, .dev-controls button { color: inherit; background: white; border: 1px solid #a8b8b6; border-radius: 4px; padding: 5px; font: inherit; }
+@media (max-width: 700px) { .dev-controls { top: 70px; right: 4px; padding: 5px; gap: 4px; } }

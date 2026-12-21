@@ -1,5 +1,6 @@
 import { Group, Vector3 } from "three";
 import { activityClock, animateActor } from "./activities";
+import { interludes } from "./interludes";
 
 test("activities change every 20–35 seconds without consecutive repeats", () => {
   let seed = 1234;
@@ -38,7 +39,7 @@ test("the walker turns, walks, stops at a destination and heads out again", () =
   expect(clock.advance(1).step.stride).toBe(1);
 });
 
-test("the desk hands hit alternate keys and the morning book keeps its own animation", () => {
+function makeRig() {
   const joint = () => {
     const obj = new Group();
     obj.userData.length = 0.4;
@@ -72,6 +73,33 @@ test("the desk hands hit alternate keys and the morning book keeps its own anima
     table: joint(),
     stool: joint(),
   };
+  return { actor, props, keys, sides };
+}
+
+test("one shoe stays on a tread during each full stair step in both directions", () => {
+  const { actor, props, sides } = makeRig();
+  const advance = interludes(1);
+  const route = { length: 6, stairs: 15, dx: 180, dy: -240, initial: 42, unit: 58, direction: 2.5 };
+  const samples = [0, 0];
+  for (let state = advance(9, true, () => route); state; state = advance(0.05, true, () => route)) {
+    animateActor(actor, props, 1, { ...state, studyTime: 9, yaw: 0.77 });
+    const { step, out, returning } = state;
+    if (step.climb !== 1) continue;
+    const scale = route.initial + out * (route.unit - route.initial);
+    const hip = out * route.dy - (0.979 + 0.022 * (1 - Math.cos(2 * step.phase)) - step.crouch) * scale;
+    const errors = sides.map(({ foot }) => {
+      const sole = hip - (foot.position.y - 0.092) * scale;
+      const tread = sole * route.stairs / route.dy;
+      return Math.abs(tread - Math.round(tread));
+    });
+    expect(Math.min(...errors)).toBeLessThan(0.001);
+    samples[returning]++;
+  }
+  expect(Math.min(...samples)).toBeGreaterThan(80);
+});
+
+test("the desk hands hit alternate keys and the morning book keeps its own animation", () => {
+  const { actor, props, keys, sides } = makeRig();
   const study = (mode, time) => animateActor(actor, props, mode, { action: "study", time });
   const pressed = new Set();
   for (let frame = 0; frame < 60; frame++) {
