@@ -303,13 +303,16 @@ export function createRoom(canvas, preview, onReady) {
     if (!frame) frame = requestAnimationFrame(render);
   }
   function resize() {
+    const nextWidth = canvas.clientWidth;
+    const nextHeight = canvas.clientHeight;
+    if (!nextWidth || !nextHeight) return;
+    if (width === nextWidth && height === nextHeight) return;
     if (lastAction === "repair") story = interludes(mode);
     endFade();
     visitor.clear();
     previewDirty = true;
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    if (!width || !height) return;
+    width = nextWidth;
+    height = nextHeight;
     const quality = Math.min(2, Math.max(1.5, window.devicePixelRatio), 1512 / Math.max(width, height));
     const w = Math.round(width * quality),
       h = Math.round(height * quality);
@@ -346,6 +349,28 @@ export function createRoom(canvas, preview, onReady) {
       schedule();
     },
     setTime(i) {
+      // Keep the same image that was revealed by the lens over the first
+      // live frame while the character settles into the new time of day.
+      if (started && !reduce.matches && preview.dataset.ready === "true") {
+        endFade();
+        const still = document.createElement("canvas");
+        still.width = preview.width;
+        still.height = preview.height;
+        still.style.pointerEvents = "none";
+        still.style.visibility = "visible";
+        still.setAttribute("aria-hidden", "true");
+        still.getContext("2d").drawImage(preview, 0, 0);
+        canvas.after(still);
+        fade = still;
+        still.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 700,
+          easing: "ease-in-out",
+          fill: "forwards",
+        }).onfinish = () => {
+          still.remove();
+          if (fade === still) fade = null;
+        };
+      }
       mode = i;
       manual = false;
       visitor.clear();
@@ -353,7 +378,6 @@ export function createRoom(canvas, preview, onReady) {
       clock = activityClock();
       lastTick = 0;
       lastAction = "study";
-      endFade();
       previewDirty = true;
       renderer.shadowMap.needsUpdate = true;
       if (started) {

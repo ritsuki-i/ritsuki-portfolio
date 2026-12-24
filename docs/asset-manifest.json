@@ -1,24 +1,24 @@
 {
   "files": {
     "main.css": "/ritsuki-portfolio/static/css/main.eb33a780.css",
-    "main.js": "/ritsuki-portfolio/static/js/main.048c1263.js",
+    "main.js": "/ritsuki-portfolio/static/js/main.032e53dd.js",
     "static/css/794.c3258488.chunk.css": "/ritsuki-portfolio/static/css/794.c3258488.chunk.css",
     "static/js/794.1f717a74.chunk.js": "/ritsuki-portfolio/static/js/794.1f717a74.chunk.js",
-    "static/js/51.dfe0b616.chunk.js": "/ritsuki-portfolio/static/js/51.dfe0b616.chunk.js",
+    "static/js/51.68573ce1.chunk.js": "/ritsuki-portfolio/static/js/51.68573ce1.chunk.js",
     "static/js/144.1d75ee1c.chunk.js": "/ritsuki-portfolio/static/js/144.1d75ee1c.chunk.js",
     "static/js/369.b1df4e7e.chunk.js": "/ritsuki-portfolio/static/js/369.b1df4e7e.chunk.js",
     "static/media/medals.png": "/ritsuki-portfolio/static/media/medals.2173a4e16688bd89b2d6.png",
     "index.html": "/ritsuki-portfolio/index.html",
     "main.eb33a780.css.map": "/ritsuki-portfolio/static/css/main.eb33a780.css.map",
-    "main.048c1263.js.map": "/ritsuki-portfolio/static/js/main.048c1263.js.map",
+    "main.032e53dd.js.map": "/ritsuki-portfolio/static/js/main.032e53dd.js.map",
     "794.c3258488.chunk.css.map": "/ritsuki-portfolio/static/css/794.c3258488.chunk.css.map",
     "794.1f717a74.chunk.js.map": "/ritsuki-portfolio/static/js/794.1f717a74.chunk.js.map",
-    "51.dfe0b616.chunk.js.map": "/ritsuki-portfolio/static/js/51.dfe0b616.chunk.js.map",
+    "51.68573ce1.chunk.js.map": "/ritsuki-portfolio/static/js/51.68573ce1.chunk.js.map",
     "144.1d75ee1c.chunk.js.map": "/ritsuki-portfolio/static/js/144.1d75ee1c.chunk.js.map",
     "369.b1df4e7e.chunk.js.map": "/ritsuki-portfolio/static/js/369.b1df4e7e.chunk.js.map"
   },
   "entrypoints": [
     "static/css/main.eb33a780.css",
-    "static/js/main.048c1263.js"
+    "static/js/main.032e53dd.js"
   ]
 }
