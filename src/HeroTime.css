@@ -33,12 +33,29 @@
 .portfolio:has(.studio[data-time="2"]) .site-header {
   background: #17213a80;
 }
+.portfolio .site-header {
+  transition: background-color .75s ease, border-color .75s ease;
+}
+.portfolio .site-header :is(.brand, .menu-toggle, .site-nav a) {
+  transition: color .75s ease;
+}
+.portfolio:has(.studio.wiping .next-world[data-time="2"]) .site-header {
+  background: #17213a80;
+}
+.portfolio:has(.studio.wiping .next-world[data-time="2"]) .site-header :is(.brand, .menu-toggle, .site-nav a) {
+  color: #f0eef6;
+}
+.portfolio:has(.studio.wiping .next-world[data-time="0"]) .site-header {
+  background: #f8f7f170;
+}
+.portfolio:has(.studio.wiping .next-world[data-time="0"]) .site-header :is(.brand, .menu-toggle, .site-nav a) {
+  color: #384b50;
+}
 .portfolio:has(.studio[data-time="2"]) .site-header :is(.brand, .menu-toggle) {
   color: #f0eef6;
 }
 @media (min-width: 701px) {
   .portfolio:has(.studio[data-time="2"]) .site-nav a {
-    transition: none;
     color: #f0eef6;
   }
 }

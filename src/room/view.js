@@ -349,28 +349,7 @@ export function createRoom(canvas, preview, onReady) {
       schedule();
     },
     setTime(i) {
-      // Keep the same image that was revealed by the lens over the first
-      // live frame while the character settles into the new time of day.
-      if (started && !reduce.matches && preview.dataset.ready === "true") {
-        endFade();
-        const still = document.createElement("canvas");
-        still.width = preview.width;
-        still.height = preview.height;
-        still.style.pointerEvents = "none";
-        still.style.visibility = "visible";
-        still.setAttribute("aria-hidden", "true");
-        still.getContext("2d").drawImage(preview, 0, 0);
-        canvas.after(still);
-        fade = still;
-        still.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 700,
-          easing: "ease-in-out",
-          fill: "forwards",
-        }).onfinish = () => {
-          still.remove();
-          if (fade === still) fade = null;
-        };
-      }
+      endFade();
       mode = i;
       manual = false;
       visitor.clear();

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 
 // Only move the mask while hovering. The WebGL preview is already registered
 // with the current view, including the orbit and zoom chosen by the visitor.
@@ -43,8 +44,10 @@ export function useLens({ expanded, status, next, promote }) {
       cancel();
       const end = Math.hypot(Math.max(x, peek.clientWidth - x), Math.max(y, peek.clientHeight - y));
       const finish = () => {
+        // Commit the new background and 3D frame before removing the mask.
+        // Otherwise the old, brighter time can appear for a frame.
+        flushSync(() => promote(next));
         hide();
-        promote(next);
       };
       if (reduced.matches) return finish();
       wipe = peek.animate(
