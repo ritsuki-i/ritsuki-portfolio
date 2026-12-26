@@ -15,7 +15,7 @@ export default function AboutContents() {
       <div className="about">
         <h1 className="title">About</h1>
         <div className="name">
-          <img src="img/myicon.png" className="myicon" alt="" />
+          <img src="img/myicon.webp" className="myicon" alt="" />
           <div>
             <p>Ritsuki Ishikawa</p>
             <p>Aoyama Gakuin University</p>

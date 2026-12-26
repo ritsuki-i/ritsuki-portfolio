@@ -22,7 +22,7 @@
 .journey-kaggle summary { grid-template-columns: 105px minmax(0, 1fr) minmax(145px, auto) 28px; }
 .journey-result { display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: #697166; font-size: 12px; line-height: 1.5; white-space: nowrap; }
 .journey-award { display: inline-flex; align-items: center; gap: 2px; }
-.medal { display: inline-block; width: 38px; height: 38px; flex: none; background: url("./medals.png") no-repeat; background-size: 300% 100%; }
+.medal { display: inline-block; width: 38px; height: 38px; flex: none; background: url("./medals.webp") no-repeat; background-size: 300% 100%; }
 .medal-gold { background-position: left center; }
 .medal-silver { background-position: center center; }
 .medal-bronze { background-position: right center; }

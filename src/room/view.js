@@ -1,5 +1,5 @@
 import * as T from "three";
-import { activityClock } from "./activities";
+import { activityClock, activitySequence } from "./activities";
 import { foreground, interludes } from "./interludes";
 import { furnish } from "./model";
 
@@ -201,7 +201,7 @@ export function createRoom(canvas, preview, onReady) {
     width,
     height,
     previous = 0;
-  let clock = activityClock(),
+  let clock = activitySequence(activityClock()),
     lastTick = 0,
     lastAction = "study",
     visible = true,
@@ -254,14 +254,14 @@ export function createRoom(canvas, preview, onReady) {
       animate && (!manual || manual === "repair") && clock.studying && !adjusting && goal[2] === 1 && !canvas.closest(".expanded"),
       measureRoute,
     );
-    const state = animate ? event || clock.advance(dt) : undefined;
+    const state = animate ? event || clock.advance(dt, mode) : undefined;
     if (event) {
       event.yaw = current[0];
       event.studyTime = clock.elapsed;
     }
     const leavingStudy = event && lastAction === "study";
     const seated = state?.action === "study" && lastAction === "repair";
-    if (animate && state.action !== lastAction && !previewDirty && !leavingStudy && !seated) dissolve();
+    if (animate && state.action !== lastAction && !previewDirty && !leavingStudy && !seated && state.action === "repair") dissolve();
     if (animate) lastAction = state.action;
     canvas.dataset.activity = mode === 2 ? "sleep" : state?.action || "study";
     const rate = reduce.matches || now - previous > 75 ? 1 : 1 - Math.exp(-(now - previous) / 56);
@@ -340,8 +340,7 @@ export function createRoom(canvas, preview, onReady) {
   return {
     selectActivity(action) {
       manual = action === "auto" ? false : action;
-      clock = activityClock();
-      if (manual && manual !== "repair") clock.select(manual);
+      if (manual !== "repair") clock.select(manual || "auto");
       story = interludes(mode, manual === "repair");
       visitor.clear();
       lastTick = 0;
@@ -354,7 +353,7 @@ export function createRoom(canvas, preview, onReady) {
       manual = false;
       visitor.clear();
       story = interludes(i);
-      clock = activityClock();
+      clock = activitySequence(activityClock());
       lastTick = 0;
       lastAction = "study";
       previewDirty = true;

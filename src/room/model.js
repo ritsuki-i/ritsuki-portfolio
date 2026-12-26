@@ -838,6 +838,9 @@ export function furnish(scene, onLoad) {
     scene.attach(obj);
     batch(obj);
   }
+  guitar.userData.restPosition = guitar.position.clone();
+  guitar.userData.restQuaternion = guitar.quaternion.clone();
+  guitar.userData.restScale = guitar.scale.clone();
   batch(night, night, character);
   batch(solids, scene);
   // Geometry establishes the depth of each layer even from low camera angles.

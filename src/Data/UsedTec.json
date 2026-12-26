@@ -2,7 +2,7 @@
   "tecs": [
     {
       "name": "Python",
-      "path": "textures/python-logo.png",
+      "path": "textures/python-logo.webp",
       "size": 150
     },
     {
@@ -12,32 +12,32 @@
     },
     {
       "name": "GitHub",
-      "path": "textures/github.png",
+      "path": "textures/github.webp",
       "size": 60
     },
     {
       "name": "HTML",
-      "path": "textures/html.png",
+      "path": "textures/html.webp",
       "size": 80
     },
     {
       "name": "CSS",
-      "path": "textures/css.png",
+      "path": "textures/css.webp",
       "size": 70
     },
     {
       "name": "Three.js",
-      "path": "textures/Threejs.jpg",
+      "path": "textures/Threejs.webp",
       "size": 50
     },
     {
       "name": "Unity",
-      "path": "textures/unity.jpeg",
+      "path": "textures/unity.webp",
       "size": 50
     },
     {
       "name": "Pytorch",
-      "path": "textures/pytorch.jpg",
+      "path": "textures/pytorch.webp",
       "size": 60
     },
     {

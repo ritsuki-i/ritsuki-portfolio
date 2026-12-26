@@ -73,6 +73,7 @@ export function activityClock(random = Math.random) {
       until = Infinity;
       walk = next === "walk" ? makeWalk(random) : undefined;
     },
+    resume() { until = elapsed + duration(); },
     get studying() { return action === "study"; },
     get elapsed() { return elapsed; },
     advance(dt) {
@@ -86,6 +87,60 @@ export function activityClock(random = Math.random) {
         if (action === "walk") walk = makeWalk(random);
       }
       return { action, time: elapsed, step: action === "walk" ? walk(elapsed) : null };
+    },
+  };
+}
+
+// The clock chooses activities; this wrapper lets each change finish before
+// advancing that clock again. Routes use the aisle and go around the bed.
+export function activitySequence(clock) {
+  let current = clock.advance(0), transition = null;
+  let request = null;
+  const position = (state, mode) => {
+    if (state.action === "walk") return [state.step.x, state.step.z];
+    if (state.action === "study") return mode === 1 ? [-1.331, 0.293] : [-0.368, 0.978];
+    if (state.action === "guitar") return [2.58, -1.32];
+    return [0.17, 1.64];
+  };
+  const route = (from, to, mode) => {
+    const a = position(from, mode), b = position(to, mode);
+    const aisleA = [-0.69, Math.max(-0.66, Math.min(1.5, a[1]))];
+    const aisleB = [-0.69, Math.max(-0.66, Math.min(1.5, b[1]))];
+    const right = p => p[0] > 1.7;
+    const points = [a];
+    if (right(a)) points.push([2.58, 2.55], [-0.69, 2.55]);
+    else points.push(aisleA);
+    if (right(b)) points.push([-0.69, 2.55], [2.58, 2.55]);
+    else points.push(aisleB);
+    points.push(b);
+    return points.filter((p, i) => !i || Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) > 0.02);
+  };
+  return {
+    select(next) { if (next === "auto") { request = null; clock.resume(); } else request = next; },
+    get studying() { return !transition && current.action === "study"; },
+    get elapsed() { return clock.elapsed; },
+    advance(dt, mode) {
+      if (transition) {
+        transition.time += dt;
+        if (transition.time < transition.duration) return transition;
+        current = transition.to;
+        transition = null;
+      }
+      let next;
+      if (request) {
+        clock.select(request);
+        request = null;
+        next = clock.advance(0);
+      } else next = clock.advance(dt);
+      if (next.action !== current.action) {
+        const points = route(current, next, mode);
+        const distance = points.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - points[i][0], p[1] - points[i][1]), 0);
+        transition = { action: "transition", from: current, to: next, points, time: 0,
+          duration: 2.2 + distance / 0.64 + (current.action === "guitar" ? 1.6 : 0) + (next.action === "guitar" ? 1.6 : 0) };
+        return transition;
+      }
+      current = next;
+      return current;
     },
   };
 }
@@ -310,8 +365,8 @@ function pushup({ g, face, sides }, t) {
 }
 
 function play({ g, face, torso, sides }, notes, t) {
-  g.position.set(-0.647, 0.867, 1.206);
-  g.rotation.y = 0.79;
+  g.position.set(2.58, 0.867, -1.32);
+  g.rotation.y = 2.9;
   const beat = t * 7.1;
   torso.rotation.z = 0.024 * sin(beat * 0.5);
   face.rotation.set(0.062 + 0.053 * sin(beat), 0.11 + 0.13 * sin(beat * 0.25), -0.056);
@@ -330,6 +385,10 @@ function play({ g, face, torso, sides }, notes, t) {
 }
 
 export function animateActor(actor, props, mode, state) {
+  if (state.action === "transition") {
+    transitionActor(actor, props, mode, state);
+    return;
+  }
   const { g, face, torso } = actor;
   const { keys, page, guitar, notes } = props;
   const { action, time, step } = state;
@@ -381,4 +440,85 @@ export function animateActor(actor, props, mode, state) {
     pant.fit(thigh.position, calf.position, foot.position, gravity);
   }
   actor.top.fit(torso);
+}
+
+function transitionActor(actor, props, mode, state) {
+  const { from, to, points, time, duration } = state;
+  const nodes = [actor.g, actor.torso, actor.face, ...actor.sides.flatMap(s => [s.upper, s.lower, s.hand, s.thigh, s.calf, s.foot])];
+  const save = () => nodes.map(n => [n.position.clone(), n.quaternion.clone(), n.scale.clone()]);
+  const restore = pose => nodes.forEach((n, i) => {
+    n.position.copy(pose[i][0]); n.quaternion.copy(pose[i][1]); n.scale.copy(pose[i][2]);
+  });
+  const blend = (a, b, f) => nodes.forEach((n, i) => {
+    n.position.lerpVectors(a[i][0], b[i][0], f);
+    n.quaternion.copy(a[i][1]).slerp(b[i][1], f);
+    n.scale.lerpVectors(a[i][2], b[i][2], f);
+  });
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+  const total = lengths.reduce((a, b) => a + b, 0);
+  const departure = 1.1 + (from.action === "guitar" ? 1.6 : 0);
+  const arrival = 1.1 + (to.action === "guitar" ? 1.6 : 0);
+  const progress = T.MathUtils.clamp((time - departure) / Math.max(0.001, duration - departure - arrival), 0, 1);
+  let distance = progress * total, index = 0;
+  while (index < lengths.length - 1 && distance > lengths[index]) distance -= lengths[index++];
+  const a = points[index], b = points[index + 1] || a;
+  const f = lengths[index] ? distance / lengths[index] : 0;
+  const heading = Math.atan2(b[0] - a[0], b[1] - a[1]);
+  const stride = smooth(progress, 0, 0.08) * (1 - smooth(progress, 0.92, 1));
+  const step = { x: lerp(a[0], b[0], f), z: lerp(a[1], b[1], f), heading, stride, phase: progress * total * 8.5 };
+  const atStart = time < departure;
+  const atEnd = time > duration - arrival;
+  const endpoint = atStart ? from : to;
+  animateActor(actor, props, mode, endpoint);
+  const pose = save();
+  animateActor(actor, props, mode, { action: "walk", time, step });
+  const walking = save();
+  if (atStart) blend(pose, walking, smooth(time, departure - 1.1, departure));
+  else if (atEnd) blend(walking, pose, smooth(time, duration - arrival, duration - arrival + 1.1));
+  else restore(walking);
+  // Keep the same guitar mesh during the reach and placement.
+  const transfer = from.action === "guitar" && time < 1.6 ? 1 - smooth(time, 0.2, 1.5)
+    : to.action === "guitar" && time > duration - 1.6 ? smooth(time, duration - 1.5, duration - 0.2) : 0;
+  const handling = (from.action === "guitar" && time < 1.6) || (to.action === "guitar" && time > duration - 1.6);
+  props.instrument.visible = false;
+  props.guitar.visible = true;
+  props.notes.forEach(n => n.visible = false);
+  if (from.action === "pushup" || to.action === "pushup") {
+    props.table.position.set(-1.265, 0, 1.754);
+    props.stool.position.set(0.501, 0.211, 2.298);
+  }
+  if (handling) {
+    actor.g.updateMatrixWorld(true);
+    props.instrument.updateMatrixWorld(true);
+    const held = props.instrument.matrixWorld.clone();
+    const p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3();
+    held.decompose(p, q, s);
+    props.guitar.position.copy(props.guitar.userData.restPosition).lerp(p, transfer);
+    props.guitar.quaternion.copy(props.guitar.userData.restQuaternion).slerp(q, transfer);
+    props.guitar.scale.copy(props.guitar.userData.restScale).lerp(s, transfer);
+    actor.g.updateMatrixWorld(true);
+    const target = actor.g.worldToLocal(props.guitar.position.clone());
+    const reach = from.action === "guitar" ? 1 - smooth(time, 1.15, 1.6) : smooth(time, duration - 1.6, duration - 1.15);
+    for (const side of actor.sides) {
+      const hand = [target.x + side.s * 0.14, target.y + 0.26 + (side.s > 0 ? 0.24 : 0), target.z];
+      const elbow = [side.s * 0.36, 0.4, 0.2];
+      const mix = (joint, dest) => joint.position.toArray().map((v, i) => lerp(v, dest[i], reach));
+      arms(side, mix(side.lower, elbow), mix(side.hand, hand), -0.3, 0, -0.2 * side.s);
+    }
+  } else {
+    props.guitar.position.copy(props.guitar.userData.restPosition);
+    props.guitar.quaternion.copy(props.guitar.userData.restQuaternion);
+    props.guitar.scale.copy(props.guitar.userData.restScale);
+  }
+  gravity.set(0, -1, 0).applyQuaternion(inverse.copy(actor.g.quaternion).invert());
+  for (const side of actor.sides) {
+    const shoulder = delta.set(0.228 * side.s, 0.595, 0.015).applyQuaternion(actor.torso.quaternion).add(actor.torso.position);
+    bone(side.upper, shoulder.toArray(), side.lower.position.toArray());
+    bone(side.thigh, side.thigh.position.toArray(), side.calf.position.toArray());
+    bone(side.calf, side.calf.position.toArray(), side.foot.position.toArray());
+    bone(side.lower, side.lower.position.toArray(), side.hand.position.toArray());
+    side.sleeve.fit(side.upper.position, side.lower.position, side.hand.position, gravity);
+    side.pant.fit(side.thigh.position, side.calf.position, side.foot.position, gravity);
+  }
+  actor.top.fit(actor.torso);
 }

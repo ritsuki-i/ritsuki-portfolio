@@ -19,21 +19,21 @@ const workMeta = {
     date: "2026 Sep",
     firstDate: "2024 Oct",
     color: "air",
-    thumbnail: "AirCursor.png",
+    thumbnail: "AirCursor.webp",
     effect: "AirCursor.webp",
     tech: "React / MediaPipe / Babel",
   },
   "PiPi Room": {
     date: "2025 Apr",
     color: "pipi",
-    thumbnail: "PiPi_Room.png",
+    thumbnail: "PiPi_Room.webp",
     effect: "PiPi_Room.webp",
     tech: "Next.js / Supabase / Drizzle ORM",
   },
   "Visual Stack": {
     date: "2025 Feb",
     color: "visual",
-    thumbnail: "visual_stack.png",
+    thumbnail: "visual_stack.webp",
     effect: "visual_stack.webp",
     tech: "Next.js / Unity / MediaPipe",
   },
@@ -41,7 +41,7 @@ const workMeta = {
     date: "2024 Jul",
     firstDate: "2022 Aug",
     color: "cook",
-    thumbnail: "cook_with.png",
+    thumbnail: "cook_with.webp",
     effect: "cook_with.webp",
     tech: "React / Flask / Selenium",
   },
@@ -235,7 +235,7 @@ export default function Home() {
     <div className="portfolio" id="top">
       <header className="site-header">
         <a className="brand" href="#top" onClick={closeMenu} aria-label="Ritsuki Ishikawa ホームへ">
-          <img src={asset("img/myicon.png")} alt="" />
+          <img src={asset("img/myicon.webp")} alt="" />
           Ritsuki Ishikawa
         </a>
         <button
@@ -314,7 +314,7 @@ export default function Home() {
               About
             </h2>
             <div className="about-identity" data-reveal>
-              <img src={asset("img/myicon.png")} alt="" />
+              <img src={asset("img/myicon.webp")} alt="" />
               Ritsuki Ishikawa
             </div>
             <div className="about-body" data-reveal style={{ "--reveal-delay": "0.1s" }}>

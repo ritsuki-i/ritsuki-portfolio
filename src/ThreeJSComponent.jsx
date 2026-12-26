@@ -36,16 +36,16 @@ export default function ThreeJSComponent() {
       // マテリアルにテクスチャーを設定
       let material = [
         new THREE.MeshBasicMaterial({
-          map: loadPic.load("textures/side.jpeg"),
+          map: loadPic.load("textures/side.webp"),
         }),
         new THREE.MeshBasicMaterial({
-          map: loadPic.load("textures/side.jpeg"),
+          map: loadPic.load("textures/side.webp"),
         }),
         new THREE.MeshBasicMaterial({
-          map: loadPic.load("textures/side.jpeg"),
+          map: loadPic.load("textures/side.webp"),
         }),
         new THREE.MeshBasicMaterial({
-          map: loadPic.load("textures/side.jpeg"),
+          map: loadPic.load("textures/side.webp"),
         }),
         new THREE.MeshBasicMaterial({
           map: loadPic.load(tecs.path),

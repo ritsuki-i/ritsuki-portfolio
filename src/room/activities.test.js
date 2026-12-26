@@ -1,5 +1,5 @@
 import { Group, Vector3 } from "three";
-import { activityClock, animateActor } from "./activities";
+import { activityClock, activitySequence, animateActor } from "./activities";
 import { interludes } from "./interludes";
 
 test("activities change every 20–35 seconds without consecutive repeats", () => {
@@ -75,6 +75,31 @@ function makeRig() {
   };
   return { actor, props, keys, sides };
 }
+
+test("manual activity changes travel to the guitar and return before the next action", () => {
+  const sequence = activitySequence(activityClock(() => 0));
+  const { actor, props } = makeRig();
+  props.guitar.userData.restPosition = props.guitar.position.clone();
+  props.guitar.userData.restQuaternion = props.guitar.quaternion.clone();
+  props.guitar.userData.restScale = props.guitar.scale.clone();
+  sequence.select("guitar");
+  let state = sequence.advance(0, 1);
+  expect(state.action).toBe("transition");
+  const positions = [];
+  while (state.action === "transition") {
+    animateActor(actor, props, 1, state);
+    positions.push(actor.g.position.clone());
+    expect(positions.at(-1).toArray().every(Number.isFinite)).toBe(true);
+    state = sequence.advance(0.1, 1);
+  }
+  expect(state.action).toBe("guitar");
+  expect(positions.some(p => p.x > 2.4 && p.z < -1)).toBe(true);
+  sequence.select("pushup");
+  state = sequence.advance(0, 1);
+  expect(state.from.action).toBe("guitar");
+  expect(state.to.action).toBe("pushup");
+  expect(state.points[0]).toEqual([2.58, -1.32]);
+});
 
 test("one shoe stays on a tread during each full stair step in both directions", () => {
   const { actor, props, sides } = makeRig();

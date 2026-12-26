@@ -115,7 +115,7 @@ export default function AvatarCompare() {
         height: framing === "face" ? (1010 / faceHeight * 100) + "%" : "100%",
         clipPath: angle === "left" || angle === "right" ? "inset(0 9%)" : undefined,
         transform: "translateX(-" + (100 * cropCentre[angle] / ({front:376,left:370,back:380,right:365}[angle])) + "%)"
-      }} src={process.env.PUBLIC_URL + '/avatar-reference/'+angle+'.png'} alt={labels[angle]+'の原画'} /></div>}
+      }} src={process.env.PUBLIC_URL + '/avatar-reference/'+angle+'.webp'} alt={labels[angle]+'の原画'} /></div>}
     </div>
     {!reference && <p>この角度の原画はありません。3Dモデルのみ表示しています。</p>}
     <fieldset className="compare-controls portrait-controls">

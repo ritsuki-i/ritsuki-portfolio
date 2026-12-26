@@ -5,7 +5,7 @@
       "tag": "Web Aplication",
       "url": "https://ritsuki-i.github.io/cook_with/",
       "githuburl":"https://github.com/ritsuki-i/cook_with",
-      "path": "img/cookwith-icon.png",
+      "path": "img/cookwith-icon.webp",
       "script": "欲しい栄養素や使いたい食材からレシピを検索できるwebアプリケーション",
       "technology": "Flask React Material-UI Bootstrap lxml Selenium GitHub-Pages",
       "background": "栄養素や食材ベースの検索機能、ユーザーフレンドリーなインターフェース、健康志向の対応を満たすアプリが世の中になく、またUIデザインを料理レシピサイトでよく見るような暖色系に統一させるのではなくモノトーンカラーをうまく使うことでターゲット層の差別化を測ることができると考え開発した。"
@@ -15,7 +15,7 @@
       "tag": "Web Aplication",
       "url": "https://oji.pythonanywhere.com/",
       "githuburl":"",
-      "path": "img/ojitrans.jpg",
+      "path": "img/ojitrans.webp",
       "script": "AIを用いて「標準語⇄おじさん構文」の翻訳をすることができるwebアプリケーション",
       "technology": "Flask HTML CSS JavaScript DeepL-API",
       "background": "おじさん構文を生成するサイトは存在していたが、自分が相手にこう送りたいと思ったおじさん構文の文章を生成することができなかったため、それができるツールができればいいなと思い制作した。"
@@ -25,7 +25,7 @@
       "tag": "Web Game",
       "url": "https://ritsuki-i.github.io/unitygame/",
       "githuburl":"",
-      "path": "img/unitygameicon.jpeg",
+      "path": "img/unitygameicon.webp",
       "script": "ゲームエンジンUnityで作られたWeb2Dアクションゲーム",
       "technology": "Unity HTML CSS",
       "background": "Unityで何かゲームを作ってみたかったが、難易度の高いものは作れないため、構造は簡単だけど面白くて笑えるもの、やり込めるものは何かと考えこのようなゲームを思いつき制作した。"
@@ -35,7 +35,7 @@
       "tag": "Web Aplication",
       "url": "https://hatothon-app.onrender.com/",
       "githuburl":"https://github.com/ritsuki-i/hatothon-app",
-      "path": "img/Gwebapp.png",
+      "path": "img/Gwebapp.webp",
       "script": "MBTIの相性から最適なグルーピングができるwebアプリケーション",
       "technology": "Flask HTML CSS",
       "background": "飲み会などの席でテーブルが2つあってどのようにグループ分けするか迷ったことは誰しも経験したことがあるのではないだろうか。そこで流行りの「MBTI」という要素を用いて性格的に相性の良いグルーピングができるアプリケーションを開発した。"
@@ -46,7 +46,7 @@
       "tag": "Web Aplication",
       "url": "https://travel-recorder.onrender.com/",
       "githuburl":"https://github.com/ritsuki-i/Travel-Recorder",
-      "path": "img/TravelRecorderIcon.png",
+      "path": "img/TravelRecorderIcon.webp",
       "script": "旅の思い出をgoogle mapに記録できるWebアプリケーション",
       "technology": "Flask HTML CSS Firebase Google-Maps-API",
       "background": "今までGoogleMapのようにマップにピンさして記録するもの存在するが、自分のステータスとして旅先の記録などを共有して話題の一つになるようなものはないと感じたため制作した。"
@@ -57,7 +57,7 @@
       "tag": "Web Game",
       "url": "https://ritsuki-i.github.io/status-code-quiz/",
       "githuburl":"https://github.com/ritsuki-i/status-code-quiz/",
-      "path": "img/StatusCode-icon.png",
+      "path": "img/StatusCode-icon.webp",
       "script": "ゲームでHTTPステータスコードを勉強できるWebアプリケーション",
       "technology": "React Material-UI Bootstrap GitHub-Pages",
       "background": "サークル内で遊べるボドゲとしてHTTPステータスコードかるたを作成したが、それをアプリ化、また楽しく学習できるプラットフォームが欲しかったため制作した。"
@@ -68,7 +68,7 @@
       "tag": "Web Game",
       "url": "https://visualstack.vercel.app/",
       "githuburl":"https://github.com/ritsuki-i/visualstack/",
-      "path": "img/VisualStack.png",
+      "path": "img/VisualStack.webp",
       "script": "実際の「手」を認識して実際にブロックを掴んで積み上げる新感覚ARWebゲーム",
       "technology": "Next.js Unity Vercel MediaPipe",
       "background": "ハンドトラッキングの技術を用いてWebカメラで認識した手の位置をUnity上で出現させて動かすゲームはとても新鮮で今までにないものだと感じ制作した。"
@@ -79,7 +79,7 @@
       "tag": "Web Aplication",
       "url": "https://pi-pi-room.vercel.app/",
       "githuburl":"https://github.com/ritsuki-i/PiPi-Room",
-      "path": "img/PiedPiperlogo.png",
+      "path": "img/PiedPiperlogo.webp",
       "script": "ユーザが作品や記事、コメントを投稿し、管理できるプラットフォーム",
       "technology": "Next.js Vercel Supabase Drizzle-ORM tailwindiwow.css shadcn",
       "background": "サークルメンバーの作成した作品を保存しているプラットフォームは今まで存在しておらず、「保存→フィードバック」をするプラットフォームを必要だと考え制作した。"
@@ -92,7 +92,7 @@
       "tag": "Python Library",
       "url": "",
       "githuburl":"https://github.com/ritsuki-i/Creating-stylish-pigeons",
-      "path": "img/Creating-stylish-pigeons.png",
+      "path": "img/Creating-stylish-pigeons.webp",
       "script": "画像内の鳩のスタイルを変更するPython用のライブラリ",
       "technology": "Python Pytorch setuptools",
       "background": "鳩さんを金ピカにしたり、筋肉の画像から鳩さんの色を筋肉の色にしてムキムキな鳩さんを作りたいと考え、このライブラリを開発した。"
@@ -102,7 +102,7 @@
       "tag": "React Library",
       "url": "https://ritsuki-i.github.io/AirCursor/",
       "githuburl":"https://github.com/ritsuki-i/AirCursor",
-      "path": "img/AirCursor-icon.png",
+      "path": "img/AirCursor-icon.webp",
       "script": "マウスを使わずに手のモーションのみでPCを操作できるReactコンポーネント",
       "technology": "React MediaPipe Babel GitHub-Pages",
       "background": "ハンドトラッキングの勉強をしている際に手のパーツの座標を取得できるなら指を合わせる動作を使ってマウスなしでマウスのような動きを再現できるのではないかと考え開発した。"
